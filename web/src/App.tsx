@@ -9022,6 +9022,7 @@ function AppInner() {
   const [focusedStream, setFocusedStream] = useState<number | null>(null);
   /** Separate browser window the stream grid is portalled into, if popped out. */
   const [streamPopout, setStreamPopout] = useState<Window | null>(null);
+  const [popoutSize, setPopoutSize] = useState({ width: 0, height: 0 });
   const [publishState, setPublishState] = useState<PublishState>("idle");
   const [publishViewers, setPublishViewers] = useState<number[]>([]);
   const [publishPending, setPublishPending] = useState<[number, string][]>([]);
@@ -12169,6 +12170,9 @@ function AppInner() {
       ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map((node) => node.cloneNode(true)),
     );
     win.document.body.style.margin = "0";
+    const measure = () => setPopoutSize({ width: win.innerWidth, height: win.innerHeight });
+    measure();
+    win.addEventListener("resize", measure);
     // Fires when the user closes the window; the grid then moves back in here.
     win.addEventListener("pagehide", () => setStreamPopout(null));
     setStreamPopout(win);
@@ -12867,7 +12871,42 @@ function AppInner() {
     activeCustomTheme ? " ts-design-custom" : ""
   }`;
 
+  /**
+   * Popped out and nothing focused: pick the column count that makes the 16:9
+   * tiles largest for this window, like Discord's grid.
+   */
+  const popoutGridStyle = ((): React.CSSProperties => {
+    if (!streamPopout || focusedStream !== null) return {};
+    const pad = 16, gap = 8, header = 30; // px: grid padding, gap, tile header
+    const width = popoutSize.width - pad;
+    const height = popoutSize.height - pad;
+    let best = { cols: 1, tile: 0 };
+    for (let cols = 1; cols <= streamTileCount; cols++) {
+      const rows = Math.ceil(streamTileCount / cols);
+      const tile = Math.min(
+        (width - gap * (cols - 1)) / cols,
+        ((height - gap * (rows - 1)) / rows - header) * (16 / 9),
+      );
+      if (tile > best.tile) best = { cols, tile };
+    }
+    return {
+      gridTemplateColumns: `repeat(${best.cols}, ${Math.max(160, Math.floor(best.tile))}px)`,
+      justifyContent: "center",
+      alignContent: "center",
+      minHeight: "100vh",
+      boxSizing: "border-box",
+    };
+  })();
+
   const streamToggle = (id: number) => (
+    <>
+    <button
+      className="ts-stream-panel-close"
+      onClick={streamPopout ? closeStreamPopout : openStreamPopout}
+      title={t(streamPopout ? "stream.popin" : "stream.popout")}
+    >
+      {streamPopout ? "⇲" : "⧉"}
+    </button>
     <button
       className="ts-stream-panel-close"
       onClick={() => setFocusedStream((cur) => (cur === id ? null : id))}
@@ -12875,6 +12914,7 @@ function AppInner() {
     >
       {focusedStream === id ? "⤡" : "⤢"}
     </button>
+    </>
   );
 
   return (
@@ -14329,13 +14369,8 @@ function AppInner() {
       const grid = (
       <div
         className={`ts-stream-panels${streamPopout ? " ts-stream-panels-popout" : ""}`}
-        style={{ "--stream-cols": Math.min(streamTileCount, 2) } as React.CSSProperties}
+        style={{ "--stream-cols": Math.min(streamTileCount, 2), ...popoutGridStyle } as React.CSSProperties}
       >
-      <div className="ts-stream-toolbar">
-        <button onClick={streamPopout ? closeStreamPopout : openStreamPopout}>
-          {streamPopout ? `⇲ ${t("stream.popin")}` : `⧉ ${t("stream.popout")}`}
-        </button>
-      </div>
       {publishState !== "idle" && publishState !== "stopped" && (
         <div className={`ts-stream-panel ts-stream-panel-publish${focusedStream === -1 ? " ts-stream-panel-focused" : ""}`}>
           <div className="ts-stream-panel-header">

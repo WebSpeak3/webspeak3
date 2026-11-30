@@ -1670,28 +1670,11 @@
   z-index: 29;
   display: grid;
   grid-template-columns: repeat(var(--stream-cols, 1), minmax(0, 1fr));
-  align-content: end;
+  align-content: safe end;
   gap: 0.5rem;
   width: min(calc(var(--stream-cols, 1) * 480px), calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
-}
-
-.ts-stream-toolbar {
-  grid-column: 1 / -1;
-  order: -2;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.ts-stream-toolbar button {
-  padding: 0.15rem 0.5rem;
-  background: var(--bg-toolbar-1);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: inherit;
-  font-size: 0.85em;
-  cursor: pointer;
 }
 
 .ts-stream-panel-focused {
