@@ -43,6 +43,8 @@ export interface StreamInfo {
   viewers: number;
   hasAudio: boolean;
   bitrate: number;
+  /** `type` 1 (CAMERA) vs. screen/window; undefined when the notify left it out. */
+  camera?: boolean;
 }
 
 export interface StreamViewerOptions {
@@ -86,6 +88,7 @@ export function parseStreamInfo(args: Record<string, string>): StreamInfo | null
     viewers: Number(args.viewer ?? 0) || 0,
     hasAudio: args.audio === "1",
     bitrate: Number(args.bitrate ?? 0) || 0,
+    camera: args.type === undefined ? undefined : args.type === "1",
   };
 }
 

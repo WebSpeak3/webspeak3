@@ -1551,6 +1551,34 @@
   object-fit: contain;
 }
 
+/* A stream in our channel nobody opened yet: same 16:9 area, one click to watch. */
+.ts-stream-panel-watch {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: #000;
+  border: none;
+  color: #fff;
+  font-size: 1.1em;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.ts-stream-panel-watch:hover {
+  opacity: 1;
+}
+
+/* Stream icons in the tree sit on the right with the group icons and are clickable. */
+.ts-stream-icon {
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+span.ts-stream-icon {
+  cursor: default;
+}
+
 .ts-stream-panel-error {
   padding: 0.35rem 0.5rem;
   color: var(--danger, #e05a5a);
