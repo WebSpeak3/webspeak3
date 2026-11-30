@@ -492,10 +492,7 @@
   "tree.noTalkPower": "Keine Redeerlaubnis in diesem Channel",
   "tree.soundMuted": "Ton stummgeschaltet (deafened)",
   "tree.streaming": "Überträgt einen Stream",
-  "publish.alpha": "Alpha",
-  "publish.alphaTitle": "Alpha – instabil, kann sich jederzeit ändern oder brechen",
   "publish.demoUnavailable": "Übertragen ist in der Demo nicht verfügbar – dafür braucht es einen echten TeamSpeak-6-Server.",
-  "publish.alphaNote": "Streaming ist Alpha. Es spricht TeamSpeak 6s Stream/Call-Protokoll, das nicht dokumentiert ist – Verbindungsaufbau, Bildqualität und Zuschauerverwaltung können fehlschlagen oder sich ohne Vorankündigung ändern. Nicht für produktive Nutzung gedacht.",
   "publish.start": "Bildschirm oder Kamera übertragen",
   "publish.stop": "Übertragung beenden",
   "publish.title": "Deine Übertragung",
@@ -1020,5 +1017,9 @@
   "mobile.mic": "Mikro",
   "mobile.sound": "Ton",
   "mobile.leave": "Trennen",
-  "mobile.talk": "Sprechen"
+  "mobile.talk": "Sprechen",
+  "idleCheck.title": "Bist du noch da?",
+  "idleCheck.body": "Du hast eine Weile nichts im Client gemacht. Ohne Antwort wirst du in {seconds} s getrennt.",
+  "idleCheck.stay": "Ich bin noch da",
+  "idleCheck.disconnected": "Du wurdest getrennt, weil du auf „Bist du noch da?“ nicht geantwortet hast."
 }

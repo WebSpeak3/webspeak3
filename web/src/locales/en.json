@@ -492,10 +492,7 @@
   "tree.noTalkPower": "No talk power in this channel",
   "tree.soundMuted": "Sound muted (deafened)",
   "tree.streaming": "Broadcasting a stream",
-  "publish.alpha": "Alpha",
-  "publish.alphaTitle": "Alpha - unstable, may change or break at any time",
   "publish.demoUnavailable": "Streaming is not available in the demo - it needs a real TeamSpeak 6 server.",
-  "publish.alphaNote": "Streaming is alpha. It speaks TeamSpeak 6's undocumented Stream/Call protocol, so connecting, picture quality and viewer handling can fail or change without notice. Not meant for production use.",
   "publish.start": "Share your screen or camera",
   "publish.stop": "Stop sharing",
   "publish.title": "Your broadcast",
@@ -1020,5 +1017,9 @@
   "mobile.mic": "Mic",
   "mobile.sound": "Sound",
   "mobile.leave": "Leave",
-  "mobile.talk": "Talk"
+  "mobile.talk": "Talk",
+  "idleCheck.title": "Are you still there?",
+  "idleCheck.body": "You haven't done anything in the client for a while. Without an answer you will be disconnected in {seconds} s.",
+  "idleCheck.stay": "I'm still here",
+  "idleCheck.disconnected": "You were disconnected because you didn't answer \"Are you still there?\"."
 }

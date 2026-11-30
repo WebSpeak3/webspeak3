@@ -2616,6 +2616,32 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Seconds the "Are you still there?" dialog waits before disconnecting. */
+const IDLE_CHECK_SECONDS = 60;
+
+function IdleCheckDialog({ secondsLeft, onStay }: { secondsLeft: number; onStay: () => void }) {
+  const t = useT();
+  return (
+    <div className="ts-dialog-backdrop">
+      <div className="ts-dialog ts-restart-notice-dialog" role="alertdialog" onClick={(e) => e.stopPropagation()}>
+        <div className="ts-dialog-titlebar">
+          <span>{t("idleCheck.title")}</span>
+        </div>
+        <div className="ts-dialog-body">
+          <p>{t("idleCheck.body", { seconds: String(secondsLeft) })}</p>
+        </div>
+        <div className="ts-dialog-buttons">
+          <div className="ts-dialog-buttons-right">
+            <button type="button" autoFocus onClick={onStay}>
+              {t("idleCheck.stay")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RestartNoticeDialog({ message, onAck }: { message: string; onAck: () => void }) {
   const t = useT();
   return (
@@ -2766,18 +2792,6 @@ const RESOLUTION_CHOICES = [360, 480, 720, 1080, 1440, 0];
 const FPS_CHOICES = [5, 30, 60];
 const AUDIO_BITRATE_CHOICES = [64, 96, 128, 192, 256, 320];
 
-// Streaming talks to TS6 over a protocol nobody published, so it is marked
-// alpha everywhere the user can reach it: the settings dialog, both stream
-// panels, and the toolbar button's tooltip.
-function AlphaBadge() {
-  const t = useT();
-  return (
-    <span className="ts-alpha-badge" title={t("publish.alphaTitle")}>
-      {t("publish.alpha")}
-    </span>
-  );
-}
-
 function SegmentedChoice<T extends string | number>({
   value,
   options,
@@ -2857,14 +2871,13 @@ function StreamSettingsDialog({
       <div className="ts-dialog ts-stream-settings" onClick={(e) => e.stopPropagation()}>
         <div className="ts-dialog-titlebar">
           <span>
-            {t("publish.dialog.title")} <AlphaBadge />
+            {t("publish.dialog.title")}
           </span>
           <button onClick={onCancel} title={t("dialog.close")} aria-label={t("dialog.close")}>
             ✕
           </button>
         </div>
         <div className="ts-dialog-body">
-          <p className="ts-alpha-note">{t("publish.alphaNote")}</p>
           <h4 className="ts-stream-settings-section">{t("publish.dialog.basic")}</h4>
 
           <div className="ts-stream-settings-row">
@@ -9047,6 +9060,12 @@ function AppInner() {
   const [gatewayFeatures, setGatewayFeatures] = useState<ReadonlySet<string>>(new Set());
   // TURN relay the gateway offers for screen streams (TURN_URLS), if any.
   const [turnServers, setTurnServers] = useState<RTCIceServer[]>([]);
+  // IDLE_TIMEOUT_MINUTES from the hello; 0 = the gateway never asks.
+  const [idleTimeoutMin, setIdleTimeoutMin] = useState(0);
+  const lastActivityRef = useRef(Date.now());
+  // Countdown of the "Are you still there?" dialog, null while it is closed.
+  const [idleCheckLeft, setIdleCheckLeft] = useState<number | null>(null);
+  const [idleDisconnected, setIdleDisconnected] = useState(false);
   // Terms of use, own-hosted instance only (see IS_OWN_HOSTED_INSTANCE): shown
   // mandatorily on first visit, reopenable any time from the menu afterwards.
   const [tosOpen, setTosOpen] = useState(false);
@@ -10180,6 +10199,14 @@ function AppInner() {
       if (data.type === "hello") {
         setGatewayFeatures(new Set(Array.isArray(data.features) ? data.features : []));
         setTurnServers(Array.isArray(data.iceServers) ? data.iceServers : []);
+        setIdleTimeoutMin(Math.max(0, Number(data.idleTimeoutMinutes) || 0));
+        return;
+      }
+      if (data.type === "idleTimeout") {
+        // The gateway dropped us for inactivity: deliberate, no auto-reconnect.
+        setIdleCheckLeft(null);
+        handleDisconnectAll();
+        setIdleDisconnected(true);
         return;
       }
       if (data.type === "turnstileRequired") {
@@ -12911,6 +12938,62 @@ function AppInner() {
     }
     if (ownMicClicks && !outputMuted) void notify(selfTalking ? "SPECIAL_MIC_CLICK_SELF_ON" : "SPECIAL_MIC_CLICK_SELF_OFF");
   }, [selfTalking]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Are you still there?": input in the main window or the stream pop-out,
+  // talking and broadcasting all count as activity. After IDLE_TIMEOUT_MINUTES
+  // without any, ask; no answer within IDLE_CHECK_SECONDS disconnects all tabs.
+  // ponytail: enforced by the client only, a modified client can skip it.
+  useEffect(() => {
+    const bump = () => {
+      lastActivityRef.current = Date.now();
+    };
+    const targets: Window[] = streamPopout ? [window, streamPopout] : [window];
+    const events = ["pointerdown", "keydown", "wheel", "touchstart"];
+    for (const w of targets) for (const e of events) w.addEventListener(e, bump, { passive: true });
+    return () => {
+      for (const w of targets) for (const e of events) w.removeEventListener(e, bump);
+    };
+  }, [streamPopout]);
+  const keepAwakeRef = useRef(false);
+  useEffect(() => {
+    keepAwakeRef.current = selfTalking || publishersRef.current.size > 0;
+  });
+  const connectedTabs = sessionTabs.length;
+  // Tells the gateway, at most once a minute, that someone is here - it
+  // enforces the timeout too, for pages that don't ask.
+  const activeSentRef = useRef(0);
+  const sendActive = () => {
+    activeSentRef.current = Date.now();
+    for (const rec of sessionsRef.current.values())
+      if (rec.socket?.readyState === WebSocket.OPEN) rec.socket.send('{"type":"active"}');
+  };
+  useEffect(() => {
+    if (!idleTimeoutMin || connectedTabs === 0) return;
+    lastActivityRef.current = Math.max(lastActivityRef.current, Date.now() - 1000);
+    const timer = window.setInterval(() => {
+      if (keepAwakeRef.current) lastActivityRef.current = Date.now();
+      if (lastActivityRef.current > activeSentRef.current && Date.now() - activeSentRef.current > 60_000) sendActive();
+      if (Date.now() - lastActivityRef.current > idleTimeoutMin * 60_000)
+        setIdleCheckLeft((left) => left ?? IDLE_CHECK_SECONDS);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [idleTimeoutMin, connectedTabs]);
+  useEffect(() => {
+    if (idleCheckLeft === null) return;
+    if (connectedTabs === 0) {
+      setIdleCheckLeft(null);
+      return;
+    }
+    if (idleCheckLeft <= 0) {
+      setIdleCheckLeft(null);
+      handleDisconnectAll();
+      setIdleDisconnected(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setIdleCheckLeft((left) => (left === null ? null : left - 1)), 1000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idleCheckLeft, connectedTabs]);
   const showServerQueryClients =
     activeFavoriteId != null &&
     favorites.some((f) => f.id === activeFavoriteId && f.showServerQueryClients);
@@ -12956,7 +13039,7 @@ function AppInner() {
   const micLabel = !micOn ? t("toolbar.micEnable") : inputMuted ? t("toolbar.micUnmute") : t("toolbar.micMute");
   const streamLabel = DEMO_MODE
     ? t("publish.demoUnavailable")
-    : `${publishingAll ? t("publish.stop") : t("publish.start")} (${t("publish.alpha")})`;
+    : `${publishingAll ? t("publish.stop") : t("publish.start")}`;
 
   const themeClassName = `ts-app ts-theme-${theme}${designThemeClassName(designTheme)}${
     activeCustomTheme ? " ts-design-custom" : ""
@@ -13943,6 +14026,19 @@ function AppInner() {
         </div>
       )}
       {restartNotice && <RestartNoticeDialog message={restartNotice} onAck={() => setRestartNotice(null)} />}
+      {idleCheckLeft !== null && (
+        <IdleCheckDialog
+          secondsLeft={idleCheckLeft}
+          onStay={() => {
+            lastActivityRef.current = Date.now();
+            sendActive();
+            setIdleCheckLeft(null);
+          }}
+        />
+      )}
+      {idleDisconnected && (
+        <RestartNoticeDialog message={t("idleCheck.disconnected")} onAck={() => setIdleDisconnected(false)} />
+      )}
 
       {aboutOpen && (
         <AboutDialog
@@ -14474,7 +14570,7 @@ function AppInner() {
         >
           <div className="ts-stream-panel-header">
             <span className="ts-stream-panel-title">
-              {source === "camera" ? "📷" : "🖥️"} {t("publish.title")} <AlphaBadge />
+              {source === "camera" ? "📷" : "🖥️"} {t("publish.title")}
             </span>
             <span className="ts-stream-panel-state">
               {tile.state === "live"
@@ -14532,7 +14628,7 @@ function AppInner() {
         <div className={`ts-stream-panel${focusedStream === streamId ? " ts-stream-panel-focused" : ""}`} key={streamId}>
           <div className="ts-stream-panel-header">
             <span className="ts-stream-panel-title">
-              {streamIcon(watched.info)} {watched.info.name || t("stream.untitled")} <AlphaBadge />
+              {streamIcon(watched.info)} {watched.info.name || t("stream.untitled")}
             </span>
             <span className="ts-stream-panel-state">
               {watched.state === "connected" ? t("stream.live") : t(`stream.state.${watched.state}`)}
@@ -14563,7 +14659,7 @@ function AppInner() {
         <div className="ts-stream-panel" key={info.id}>
           <div className="ts-stream-panel-header">
             <span className="ts-stream-panel-title">
-              {streamIcon(info)} {info.name || t("stream.untitled")} <AlphaBadge />
+              {streamIcon(info)} {info.name || t("stream.untitled")}
             </span>
             <span className="ts-stream-panel-state">{publishClientName(info.clientId)}</span>
           </div>

@@ -26,7 +26,6 @@
   --log-bg: #f7f8f9;
   --log-text: #333;
   --log-error: #b3261e;
-  --alpha-badge: #a15c07;
 
   display: flex;
   flex-direction: column;
@@ -72,7 +71,6 @@
   --log-bg: #202124;
   --log-text: #c7c9cc;
   --log-error: #f2867a;
-  --alpha-badge: #e0a23c;
   color-scheme: dark;
 }
 
@@ -116,7 +114,6 @@
   --log-bg: oklch(0.17 0.014 258);
   --log-text: oklch(0.62 0.014 258);
   --log-error: oklch(0.68 0.16 25);
-  --alpha-badge: oklch(0.75 0.14 70);
   color-scheme: dark;
   font-family: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -865,7 +862,6 @@
   --log-bg: oklch(0.155 0.018 290);
   --log-text: oklch(0.64 0.014 290);
   --log-error: oklch(0.68 0.16 25);
-  --alpha-badge: oklch(0.75 0.14 70);
   color-scheme: dark;
   font-family: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -1511,30 +1507,6 @@
 
 /* Deliberately loud: the feature speaks an undocumented TS6 protocol, so the
    user should never be in doubt that it is experimental. */
-.ts-alpha-badge {
-  display: inline-block;
-  padding: 0 0.35em;
-  border: 1px solid var(--alpha-badge);
-  border-radius: 3px;
-  color: var(--alpha-badge);
-  font-size: 0.7em;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-
-.ts-alpha-note {
-  margin: 0 0 0.75rem;
-  padding: 0.5rem 0.6rem;
-  border-left: 3px solid var(--alpha-badge);
-  background: var(--log-bg);
-  color: var(--text-muted);
-  font-size: 0.85em;
-  line-height: 1.4;
-}
-
 .ts-stream-panel-close {
   padding: 0 0.35rem;
   background: none;
