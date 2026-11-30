@@ -22,8 +22,37 @@ const root = createRoot(document.getElementById('root')!)
 
 // App reads its stored identities/favorites while loading, so it's imported only after the vault is open
 // and the sync account (Options -> Konto) had its chance to bring in newer data.
+// After a deploy, a page (or the service worker cache) can still point at
+// chunk files that no longer exist, which used to leave a black screen. One
+// fresh load fixes that; the flag stops a reload loop if the server is broken.
+const RELOAD_FLAG = 'ws3-chunk-reload'
+function reloadOnceForStaleChunks(): boolean {
+  try {
+    if (sessionStorage.getItem(RELOAD_FLAG)) return false
+    sessionStorage.setItem(RELOAD_FLAG, '1')
+  } catch {
+    return false
+  }
+  location.reload()
+  return true
+}
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceForStaleChunks()) event.preventDefault()
+})
+
 async function start() {
-  const { default: App } = await import('./App.tsx')
+  let App: typeof import('./App.tsx').default
+  try {
+    ;({ default: App } = await import('./App.tsx'))
+  } catch (error) {
+    if (reloadOnceForStaleChunks()) return
+    throw error
+  }
+  try {
+    sessionStorage.removeItem(RELOAD_FLAG)
+  } catch {
+    // storage blocked - nothing to clear
+  }
   startAutoSync()
   root.render(
     <StrictMode>

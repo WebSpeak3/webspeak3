@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { identityUid } from "./identityUid";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -9017,6 +9018,10 @@ function AppInner() {
   /** Streams being watched, keyed by the publisher's clid - several at once, like Discord. */
   const [watchedStreams, setWatchedStreams] = useState<Record<number, WatchedStream>>({});
   const streamViewersRef = useRef<Map<number, StreamViewer>>(new Map());
+  /** Tile shown across the whole grid, Discord's "focus" (clid, or -1 for our own broadcast). */
+  const [focusedStream, setFocusedStream] = useState<number | null>(null);
+  /** Separate browser window the stream grid is portalled into, if popped out. */
+  const [streamPopout, setStreamPopout] = useState<Window | null>(null);
   const [publishState, setPublishState] = useState<PublishState>("idle");
   const [publishViewers, setPublishViewers] = useState<number[]>([]);
   const [publishPending, setPublishPending] = useState<[number, string][]>([]);
@@ -12151,7 +12156,41 @@ function AppInner() {
     if (!video) return;
     const media = publisherRef.current?.previewStream ?? null;
     if (video.srcObject !== media) video.srcObject = media;
-  }, [publishState, publishViewers]);
+  }, [publishState, publishViewers, streamPopout]);
+
+  const streamTileCount =
+    Object.keys(watchedStreams).length + (publishState !== "idle" && publishState !== "stopped" ? 1 : 0);
+
+  const openStreamPopout = () => {
+    const win = window.open("", "webspeak3-streams", "popup,width=1280,height=760");
+    if (!win) return;
+    win.document.title = "WebSpeak3 – Streams";
+    win.document.head.replaceChildren(
+      ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map((node) => node.cloneNode(true)),
+    );
+    win.document.body.style.margin = "0";
+    // Fires when the user closes the window; the grid then moves back in here.
+    win.addEventListener("pagehide", () => setStreamPopout(null));
+    setStreamPopout(win);
+  };
+
+  const closeStreamPopout = () => {
+    streamPopout?.close();
+    setStreamPopout(null);
+  };
+
+  useEffect(() => {
+    // Nothing left to show (or the tab goes away): don't leave an empty window behind.
+    if (!streamPopout) return;
+    if (streamTileCount === 0) {
+      streamPopout.close();
+      setStreamPopout(null);
+      return;
+    }
+    const close = () => streamPopout.close();
+    window.addEventListener("pagehide", close);
+    return () => window.removeEventListener("pagehide", close);
+  }, [streamPopout, streamTileCount]);
 
   /** Stops one watched stream, or all of them without a clid. */
   const handleStopWatchingStream = (clientId?: number) => {
@@ -12824,12 +12863,24 @@ function AppInner() {
     ? t("publish.demoUnavailable")
     : `${publishState === "live" ? t("publish.stop") : t("publish.start")} (${t("publish.alpha")})`;
 
+  const themeClassName = `ts-app ts-theme-${theme}${designThemeClassName(designTheme)}${
+    activeCustomTheme ? " ts-design-custom" : ""
+  }`;
+
+  const streamToggle = (id: number) => (
+    <button
+      className="ts-stream-panel-close"
+      onClick={() => setFocusedStream((cur) => (cur === id ? null : id))}
+      title={t(focusedStream === id ? "stream.unfocus" : "stream.focus")}
+    >
+      {focusedStream === id ? "⤡" : "⤢"}
+    </button>
+  );
+
   return (
     <DisplayPrefsContext.Provider value={displayPrefs}>
     <div
-      className={`ts-app ts-theme-${theme}${designThemeClassName(designTheme)}${
-        activeCustomTheme ? " ts-design-custom" : ""
-      }${demoForceMobile ? " ts-force-mobile" : ""}${mobile ? ` ts-mobile ts-mobile-tab-${mobileTab}` : ""}${novaSplash ? " ts-nova-splash" : ""}${
+      className={`${themeClassName}${demoForceMobile ? " ts-force-mobile" : ""}${mobile ? ` ts-mobile ts-mobile-tab-${mobileTab}` : ""}${novaSplash ? " ts-nova-splash" : ""}${
         designTheme === "ide" && !idePixelFont ? " ts-ide-plain-font" : ""
       }`}
       data-custom-theme={activeCustomTheme?.id}
@@ -14274,10 +14325,19 @@ function AppInner() {
           onCancel={() => setStreamSettingsOpen(false)}
         />
       )}
-      {(Object.keys(watchedStreams).length > 0 || (publishState !== "idle" && publishState !== "stopped")) && (
-      <div className="ts-stream-panels">
+      {streamTileCount > 0 && (() => {
+      const grid = (
+      <div
+        className={`ts-stream-panels${streamPopout ? " ts-stream-panels-popout" : ""}`}
+        style={{ "--stream-cols": Math.min(streamTileCount, 2) } as React.CSSProperties}
+      >
+      <div className="ts-stream-toolbar">
+        <button onClick={streamPopout ? closeStreamPopout : openStreamPopout}>
+          {streamPopout ? `⇲ ${t("stream.popin")}` : `⧉ ${t("stream.popout")}`}
+        </button>
+      </div>
       {publishState !== "idle" && publishState !== "stopped" && (
-        <div className="ts-stream-panel ts-stream-panel-publish">
+        <div className={`ts-stream-panel ts-stream-panel-publish${focusedStream === -1 ? " ts-stream-panel-focused" : ""}`}>
           <div className="ts-stream-panel-header">
             <span className="ts-stream-panel-title">
               🖥️ {t("publish.title")} <AlphaBadge />
@@ -14287,6 +14347,7 @@ function AppInner() {
                 ? t("publish.viewers", { count: String(publishViewers.length) })
                 : t("publish.starting")}
             </span>
+            {streamToggle(-1)}
             <button
               className="ts-stream-panel-close"
               onClick={handleStopPublishing}
@@ -14325,7 +14386,7 @@ function AppInner() {
         </div>
       )}
       {Object.entries(watchedStreams).map(([clid, watched]) => (
-        <div className="ts-stream-panel" key={clid}>
+        <div className={`ts-stream-panel${focusedStream === Number(clid) ? " ts-stream-panel-focused" : ""}`} key={clid}>
           <div className="ts-stream-panel-header">
             <span className="ts-stream-panel-title">
               📺 {watched.info.name || t("stream.untitled")} <AlphaBadge />
@@ -14333,6 +14394,7 @@ function AppInner() {
             <span className="ts-stream-panel-state">
               {watched.state === "connected" ? t("stream.live") : t(`stream.state.${watched.state}`)}
             </span>
+            {streamToggle(Number(clid))}
             <button
               className="ts-stream-panel-close"
               onClick={() => handleStopWatchingStream(Number(clid))}
@@ -14355,7 +14417,11 @@ function AppInner() {
         </div>
       ))}
       </div>
-      )}
+      );
+      return streamPopout
+        ? createPortal(<div className={`${themeClassName} ts-stream-popout-root`}>{grid}</div>, streamPopout.document.body)
+        : grid;
+      })()}
       {clientContextMenu && (
         <div
           ref={clientContextMenuRef}
