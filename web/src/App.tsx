@@ -9074,6 +9074,8 @@ function AppInner() {
   /** Keyed by stream id: one client can send screen and camera at once. */
   const [watchedStreams, setWatchedStreams] = useState<Record<string, WatchedStream>>({});
   const streamViewersRef = useRef<Map<string, StreamViewer>>(new Map());
+  /** Streams the pop-out already opened by itself; closed or refused ones are not retried. */
+  const autoWatchedRef = useRef<Set<string>>(new Set());
   /** Tile shown across the whole grid, Discord's "focus" (clid, or -1 for our own broadcast). */
   const [focusedStream, setFocusedStream] = useState<string | null>(null);
   /** Separate browser window the stream grid is portalled into, if popped out. */
@@ -12293,6 +12295,20 @@ function AppInner() {
     setWatchedStreams((prev) => ({ ...prev, [streamId]: { info, media: null, state: "new", error: null } }));
     viewer.join();
   };
+
+  // Popped out, the window is meant for watching: open channel streams right
+  // away. Only once per stream, so closing one (or a refused join request)
+  // leaves a tile to click instead of reopening it in a loop.
+  const availableStreamIds = availableStreams.map((info) => info.id).join(",");
+  useEffect(() => {
+    if (!streamPopout) return;
+    for (const info of availableStreams) {
+      if (autoWatchedRef.current.has(info.id)) continue;
+      autoWatchedRef.current.add(info.id);
+      handleWatchStream(info.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamPopout, availableStreamIds]);
 
   /** Stops one broadcast, or all of them without a source. */
   const handleStopPublishing = (source?: PublishSource) => {
