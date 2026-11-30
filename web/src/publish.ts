@@ -176,7 +176,15 @@ export class StreamPublisher {
       case "notifystreamstarted":
         // Everyone in the channel sees this, so the clid decides whether it
         // is the answer to our own setupstream.
-        if (Number(event.args.clid) === this.opts.ownClientId && event.args.id) {
+        // Several publishers can run at once (screen + camera), so only one
+        // still waiting for its own id takes it; the app starts them one at
+        // a time so this is never ambiguous.
+        if (
+          this.state === "starting" &&
+          this.streamId === null &&
+          Number(event.args.clid) === this.opts.ownClientId &&
+          event.args.id
+        ) {
           this.streamId = event.args.id;
           this.setState("live");
         }
