@@ -95,14 +95,16 @@ not need to be installed on the same machine, modified, or operated by you.
 | 👉 **Poke & away status** | Poke clients with an optional message; set yourself away with presets or a custom status |
 | ⭐ **Favorites & reconnect** | Remembers your last server/nickname; switch servers without leaving your tab |
 | 📱 **Mobile-friendly layout** | Responsive single-column layout for narrow screens, not just a shrunk desktop UI |
-| 🌍 **Localized UI** | Interface available in German, English, Simplified Chinese, and Persian (Beta), detected automatically or switchable in Options |
-| 🌗 **Dark / light theme** | Clean, modern UI that adapts to your preference |
+| 🌍 **Localized UI** | Interface available in German, English, Czech, Simplified Chinese, Persian (Beta), and Russian (Beta), detected automatically or switchable in Options |
+| 🌗 **Themes & Design Store** | Dark and light mode, plus community designs you can browse, install, or upload from the built-in Design Store |
+| ☁️ **Account sync** | Carry identities, favorites, settings and designs to your other devices. No email, no name, end-to-end encrypted in the browser |
+| 💤 **"Are you still there?"** | Optional idle check: after a gateway-set time without input the client asks, and disconnects if nobody answers (`IDLE_TIMEOUT_MINUTES`) |
 | 🔁 **Multi-join (server tabs)** | Several connections in parallel — one tab per server, like VoySpeak. Audio stays on the active tab |
 | 🔁 **Seamless reconnect** | Switch or add connections mid-session without tearing down unrelated tabs; dropped connections come back on their own, with the channel tree intact |
 | ⌨️ **Keyboard & screen readers** | Arrow keys through the channel tree (exposed as an ARIA tree) and through menus, Enter joins, context-menu key opens the menu; focus-trapped dialogs, labelled toolbar buttons |
 | 🍵 **VoySpeak support** | Connects to real VoySpeak servers (formerly GreenTeaSpeak), not just TS3/TS6/TeaSpeak |
 | 📟 **TeamSpeak 2** | <sub>**EXPERIMENTAL**</sub> Voice, channels, private messages and server messages on old TS2 servers. Registered accounts work too, and the server type "Auto" detects TS2 on its own. Off by default, the gateway enables it with `ENABLE_TS2=1` |
-| 🖥️ **Screen streaming to/from TS6** | <sub>**ALPHA · UNSTABLE**</sub> Share your screen to native TeamSpeak 6 clients and watch theirs. Built on TS6's undocumented Stream/Call protocol — expect it to break; see [Roadmap](ROADMAP.md) |
+| 🖥️ **Screen & camera streaming with TS6** | Share your screen and camera (also both at once) with native TeamSpeak 6 clients and watch theirs. Watch several streams in a grid, focus one, or pop them out into their own window. Streams show up as tiles and as clickable icons in the channel tree. Built on TS6's undocumented Stream/Call protocol, so a TS6 update can still break it; see [Roadmap](ROADMAP.md) |
 
 ## 🧱 Tech Stack
 
@@ -248,6 +250,7 @@ All optional; add them under `environment:` in your compose override next to `PO
 | `ALLOWED_ORIGINS` | unset (any origin) | Comma-separated list of web origins allowed to open `/ws` (e.g. `https://client.example.com`). Stops other websites from silently using your gateway as their relay. |
 | `MAX_CONNECTIONS_PER_IP` / `MAX_CONNECTIONS` | `10` / `60` | Concurrent `/ws` connections per client IP and in total (each can hold a live TeamSpeak session). `0` disables a limit. |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET` | *(unset)* | Optional [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) bot check before connecting. With both set, a browser solves the (usually invisible) check once and gets a pass bound to its IP for 12 h. Keeps scripts from opening TeamSpeak connections through your gateway. |
+| `IDLE_TIMEOUT_MINUTES` | `0` (off) | Minutes without input after which the client asks "Are you still there?". No answer within 60 s disconnects; the gateway also closes connections that stop reporting activity. Changeable live in the admin panel (applies to new connections). |
 | `CONNECT_RATE_LIMIT` | `30` | Server connects per client IP per minute. Each one starts a new TeamSpeak session, so this stops anyone from flooding a server through your gateway. `0` disables it. |
 | `TRUST_PROXY` | off | Only when the gateway is reachable **solely** through a proxy/tunnel, so per-IP limits see the real client instead of the proxy: `cloudflare` (Cloudflare Tunnel or proxy) uses `CF-Connecting-IP`; `1` (your own nginx/Caddy/Traefik) uses the last `X-Forwarded-For` entry, the one your proxy appended. Don't set it on a directly exposed gateway - clients could then fake their IP. |
 | `TELEMETRY` | on | Set to `0` to turn off the anonymous usage ping (see below). |

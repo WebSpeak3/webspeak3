@@ -17,17 +17,17 @@ This roadmap is intentionally outcome-focused. It does not promise fixed dates.
 - File transfers, local session recording, sound packs, and administration tools
 - Design Store: browse, upload, rate, and download community-made themes
 - Opt-in WASM AEC3 echo cancellation for speaker+mic setups
-- Responsive desktop and mobile interfaces in German, English, Simplified Chinese, and Persian (Beta)
+- Responsive desktop and mobile interfaces in German, English, Czech, Simplified Chinese, Persian (Beta), and Russian (Beta)
 - Docker image and Compose-based self-hosting
 
 ## Experimental or still being validated
 
-- **Screen streaming to and from TeamSpeak 6 (alpha, unstable).** WebSpeak3 can
-  publish a screen share that a native TS6 client can watch, and watch a stream
-  a TS6 client publishes. It speaks TS6's Stream/Call protocol, which TeamSpeak
+- **Screen and camera streaming with TeamSpeak 6.** WebSpeak3 can publish a
+  screen share and a camera (also both at once) that native TS6 clients can
+  watch, and watch several TS6 streams at once in a grid or a pop-out window. It speaks TS6's Stream/Call protocol, which TeamSpeak
   does not document, so the wire format was derived from observed behavior and
-  may break with any TS6 update. Connection setup, picture quality, and viewer
-  admission are not yet dependable. The "Server" connection mode (TS6's SFU) is
+  may break with any TS6 update. Connection setup and picture quality can still
+  vary with network conditions. The "Server" connection mode (TS6's SFU) is
   not implemented; only direct P2P works. Streaming needs a gateway from v0.11.0-beta.1
   on; since v0.15 the gateway announces its features when the browser connects,
   so newer features stay hidden behind an older gateway instead of hanging.
