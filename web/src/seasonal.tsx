@@ -66,243 +66,360 @@ export function useSeasonalEnabled(): [boolean, (on: boolean) => void] {
 
 // --- Drawing ---
 //
-// Every edge is a repeating SVG tile, 24px deep at full size:
-// - top: all ornaments hang from a sagging cord,
-// - left/right: only the small ones (a tree on its side looks wrong),
-// - bottom: only the big motifs, standing upright on snow/grass.
+// Drawn in the same units, strokes and palette as the hand-drawn corner pieces
+// (220×220 viewBox), so the garland continues straight out of each corner.
+// One tile is W×D units; CSS scales it by corner-size / 220.
+//
+// - top: garland + lights + ornaments hanging on threads
+// - left/right: garland + lights only (rotated into place)
+// - bottom: garland + lights mirrored to the window edge, kept low over the footer
+// Lights (and a few glowing motifs) go into two extra layers that blink in turn.
 
-const SEG = 44; // distance between two ornaments
-const DEPTH = 24; // frame depth at full size
+const W = 240; // tile width: 4 lights + 4 ornaments
+const D = 36; // tile depth
 
-/** An ornament drawn at centre x; `hang` adds the little hook to the cord. */
-interface Slot {
-  draw: (x: number, hang: boolean) => string;
-  glow?: string; // colour of the twinkle, if it lights up
-  big?: boolean; // a motif: top and bottom edge only
+interface Part {
+  svg: string;
+  lit?: boolean;
+}
+type Motif = (x: number) => Part;
+
+interface Season {
+  line: string; // corner hairline colour + opacity
+  defs: string;
+  base: string; // garland along the edge, y ≈ 4–14
+  light?: (x: number, y: number) => string;
+  hang: Motif[]; // top edge, 4 per tile
 }
 
-interface Garland {
-  cord: string;
-  ground?: string; // band along the bottom edge (snow, grass)
-  slots: Slot[];
+const f = (n: number) => n.toFixed(1);
+const thread = (x: number, y2: number, color: string) =>
+  `<line x1="${x}" y1="7" x2="${x}" y2="${y2}" stroke="${color}" stroke-width="0.6" opacity="0.8"/>`;
+/** Light string sagging between the ornaments, low points at 30 + 60i. */
+const sag = (color: string, width = 0.7, opacity = 0.65) => {
+  let d = "M0,10";
+  for (let x = 0; x < W; x += 60) d += ` Q${x + 30},18 ${x + 60},10`;
+  return `<path d="${d}" stroke="${color}" stroke-width="${width}" opacity="${opacity}"/>`;
+};
+const glowDef = (id: string, color: string, a = 0.7) =>
+  `<radialGradient id="${id}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${color}" stop-opacity="${a}"/><stop offset="55%" stop-color="${color}" stop-opacity="${a * 0.3}"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></radialGradient>`;
+const ballDef = (id: string, hi: string, mid: string, lo: string) =>
+  `<radialGradient id="${id}" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="${hi}"/><stop offset="55%" stop-color="${mid}"/><stop offset="100%" stop-color="${lo}"/></radialGradient>`;
+
+// ---- Christmas: fir garland, warm lights, baubles ----
+
+function firGarland(): string {
+  let needlesA = "";
+  let needlesB = "";
+  let frost = "";
+  for (let x = 6, i = 0; x < W; x += 12, i++) {
+    const up = i % 2 === 0;
+    needlesA += `M${x},6L${x + 5},${up ? 1.6 : 10.4} `;
+    needlesB += `M${x},6L${x + 5.4},${up ? 10 : 2.2} `;
+    if (i % 3 === 0) frost += `M${x + 3.6},${up ? 2.8 : 8.9}L${x + 5},${up ? 1.6 : 10} `;
+  }
+  return (
+    `<path d="M0,6 L${W},6" stroke="#3e3127" stroke-width="1.4" stroke-linecap="round"/>` +
+    `<path d="${needlesA}" stroke="#245c48" stroke-width="1.35" stroke-linecap="round"/>` +
+    `<path d="${needlesB}" stroke="#397e64" stroke-width="1.35" stroke-linecap="round"/>` +
+    `<path d="${frost}" stroke="#dcece5" stroke-width="0.9" stroke-linecap="round" opacity="0.65"/>` +
+    sag("#c8a85a")
+  );
 }
 
-const hook = (x: number, to: number, color = "#6b6b6b") =>
-  `<line x1="${x}" y1="5" x2="${x}" y2="${to}" stroke="${color}" stroke-width="0.9"/>`;
+const warmLight = (x: number, y: number) =>
+  `<circle cx="${x}" cy="${y}" r="6" fill="url(#glow)"/><circle cx="${x}" cy="${y}" r="1.9" fill="#fff0b5"/><circle cx="${x}" cy="${y}" r="1" fill="#fff"/>`;
 
-const bulb = (color: string): Slot => ({
-  glow: color,
-  draw: (x) =>
-    `<rect x="${x - 2}" y="6" width="4" height="3.5" rx="1" fill="#4b4b4b"/>` +
-    `<ellipse cx="${x}" cy="14" rx="3.8" ry="5" fill="${color}"/>` +
-    `<ellipse cx="${x - 1.2}" cy="12.3" rx="1.1" ry="1.8" fill="#fff" opacity="0.55"/>`,
-});
+const bauble =
+  (grad: string, y = 24): Motif =>
+  (x) => ({
+    svg:
+      thread(x, y - 7, "#c8a85a") +
+      `<rect x="${x - 2}" y="${y - 7.6}" width="4" height="2.6" rx="0.6" fill="url(#gold)" stroke="#7d5c18" stroke-width="0.4"/>` +
+      `<circle cx="${x}" cy="${y}" r="5.6" fill="url(#${grad})" stroke="#00000033" stroke-width="0.4"/>` +
+      `<ellipse cx="${x - 1.8}" cy="${y - 2}" rx="1.4" ry="0.9" fill="#fff" opacity="0.55"/>`,
+  });
 
-const star = (color: string, r = 5.5): Slot => ({
-  glow: color,
-  draw: (x, hang) => {
-    const pts: string[] = [];
-    for (let i = 0; i < 10; i++) {
-      const rr = i % 2 ? r * 0.42 : r;
-      const a = (Math.PI / 5) * i - Math.PI / 2;
-      pts.push(`${(x + rr * Math.cos(a)).toFixed(2)},${(14 + rr * Math.sin(a)).toFixed(2)}`);
-    }
-    return (hang ? hook(x, 9, color) : "") + `<polygon points="${pts.join(" ")}" fill="${color}" stroke="#0003" stroke-width="0.5"/>`;
-  },
-});
+function firTree(x: number, top: number, h: number): string {
+  // three layered tiers, same greens as the corner clusters
+  const tier = (y: number, wHalf: number, th: number) =>
+    `<path d="M${f(x)},${f(y)} L${f(x + wHalf)},${f(y + th)} Q${f(x)},${f(y + th - 1.6)} ${f(x - wHalf)},${f(y + th)} Z" fill="url(#fir)" stroke="#164730" stroke-width="0.5"/>`;
+  const s = h / 22;
+  return (
+    tier(top + 2 * s, 5 * s, 7 * s) +
+    tier(top + 6 * s, 7 * s, 8 * s) +
+    tier(top + 11 * s, 9 * s, 9 * s) +
+    `<rect x="${f(x - 1.3 * s)}" y="${f(top + 20 * s)}" width="${f(2.6 * s)}" height="${f(2 * s)}" fill="#3e3127"/>` +
+    `<polygon points="${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+      .map((i) => {
+        const r = (i % 2 ? 0.9 : 2.2) * s;
+        const a = (Math.PI / 5) * i - Math.PI / 2;
+        return `${f(x + r * Math.cos(a))},${f(top + 2 * s + r * Math.sin(a))}`;
+      })
+      .join(" ")}" fill="#faea9e" stroke="#cfa03a" stroke-width="0.4"/>` +
+    `<circle cx="${f(x - 2.4 * s)}" cy="${f(top + 12 * s)}" r="${f(0.8 * s)}" fill="#fff0b5"/>` +
+    `<circle cx="${f(x + 2.8 * s)}" cy="${f(top + 16.5 * s)}" r="${f(0.8 * s)}" fill="#fff0b5"/>` +
+    `<circle cx="${f(x + 1.4 * s)}" cy="${f(top + 9 * s)}" r="${f(0.7 * s)}" fill="url(#red)"/>` +
+    `<circle cx="${f(x - 4.2 * s)}" cy="${f(top + 18.6 * s)}" r="${f(0.8 * s)}" fill="url(#gold)"/>`
+  );
+}
 
-const egg = (color: string): Slot => ({
-  draw: (x, hang) =>
-    (hang ? hook(x, 9, "#a07850") : "") +
-    `<ellipse cx="${x}" cy="15" rx="4" ry="5.4" fill="${color}" stroke="#00000040" stroke-width="0.6"/>` +
-    `<polyline points="${x - 3.9},15 ${x - 2},13.4 ${x},15 ${x + 2},13.4 ${x + 3.9},15" fill="none" stroke="#fff" stroke-width="1.1" opacity="0.9"/>` +
-    `<circle cx="${x - 1.5}" cy="18" r="0.8" fill="#fff" opacity="0.8"/><circle cx="${x + 1.5}" cy="18" r="0.8" fill="#fff" opacity="0.8"/>`,
-});
+function santaHat(x: number, y: number, s: number): string {
+  return (
+    `<path d="M${f(x - 7 * s)},${f(y + 9 * s)} Q${f(x - 5 * s)},${f(y - 1 * s)} ${f(x + 1 * s)},${f(y - 1.5 * s)} Q${f(x + 7 * s)},${f(y - 1 * s)} ${f(x + 7.5 * s)},${f(y + 4.5 * s)} L${f(x + 5.5 * s)},${f(y + 9 * s)} Z" fill="url(#red)" stroke="#6e1118" stroke-width="0.5"/>` +
+    `<rect x="${f(x - 8 * s)}" y="${f(y + 8 * s)}" width="${f(15 * s)}" height="${f(3.8 * s)}" rx="${f(1.9 * s)}" fill="#f4f1ea" stroke="#cfc8b8" stroke-width="0.5"/>` +
+    `<circle cx="${f(x + 7.5 * s)}" cy="${f(y + 4.5 * s)}" r="${f(2.2 * s)}" fill="#f4f1ea" stroke="#cfc8b8" stroke-width="0.5"/>`
+  );
+}
 
-const tree: Slot = {
-  big: true,
-  draw: (x, hang) =>
-    (hang ? hook(x, 6) : "") +
-    `<polygon points="${x},5.5 ${x - 5},11 ${x - 2.5},11 ${x - 7.5},17 ${x - 3.5},17 ${x - 9},22 ${x + 9},22 ${x + 3.5},17 ${x + 7.5},17 ${x + 2.5},11 ${x + 5},11" fill="#1f8a3b" stroke="#0f5a25" stroke-width="0.6"/>` +
-    `<rect x="${x - 1.6}" y="22" width="3.2" height="2" fill="#7a4a22"/>` +
-    `<circle cx="${x}" cy="5.5" r="1.8" fill="#ffd23f"/>` +
-    `<circle cx="${x - 2.5}" cy="14.5" r="1.1" fill="#ff4040"/><circle cx="${x + 3}" cy="19" r="1.1" fill="#ffd23f"/>` +
-    `<circle cx="${x + 1.5}" cy="12" r="1" fill="#4aa8ff"/><circle cx="${x - 4}" cy="20" r="1" fill="#fff"/>`,
-};
+// ---- Easter: vine with leaves and blossoms, painted eggs, bunnies ----
 
-const santaHat: Slot = {
-  big: true,
-  draw: (x, hang) =>
-    (hang ? hook(x - 1, 8) : "") +
-    `<path d="M${x - 8} 19 Q${x - 5} 8 ${x + 2} 7.5 Q${x + 8} 8 ${x + 8.5} 14.5 L${x + 6.5} 19 Z" fill="#d62828" stroke="#8f1717" stroke-width="0.6"/>` +
-    `<rect x="${x - 9}" y="18" width="17" height="4.5" rx="2.2" fill="#f7f7f7" stroke="#0002" stroke-width="0.5"/>` +
-    `<circle cx="${x + 8.5}" cy="14.5" r="2.6" fill="#f7f7f7" stroke="#0002" stroke-width="0.5"/>`,
-};
+const leafPair = (x: number, y: number, r: number, s = 0.8) =>
+  `<g transform="translate(${x},${y}) rotate(${r}) scale(${s})"><path d="M0,0 C4,-5 10,-5 13,-1 C9,3 4,3 0,0 Z" fill="#86ac7c" stroke="#5c7e54" stroke-width="0.5"/><path d="M0,0 C3,5 9,6 13,2 C9,-2 4,-2 0,0 Z" fill="#9bc090" stroke="#5c7e54" stroke-width="0.5"/></g>`;
+const blossom = (x: number, y: number, color: string, r = 1.8) =>
+  [0, 72, 144, 216, 288]
+    .map((a) => {
+      const rad = ((a - 90) * Math.PI) / 180;
+      return `<ellipse cx="${f(x + r * 1.1 * Math.cos(rad))}" cy="${f(y + r * 1.1 * Math.sin(rad))}" rx="${f(r)}" ry="${f(r * 1.45)}" transform="rotate(${a} ${f(x + r * 1.1 * Math.cos(rad))} ${f(y + r * 1.1 * Math.sin(rad))})" fill="${color}"/>`;
+    })
+    .join("") + `<circle cx="${x}" cy="${y}" r="${f(r * 0.6)}" fill="#f7d97e"/>`;
 
-const burst: Slot = {
-  big: true,
-  glow: "#ff5fd2",
-  draw: (x) => {
-    const colors = ["#ffd700", "#ff5fd2", "#4aa8ff", "#3ddc84"];
-    let s = "";
-    for (let i = 0; i < 12; i++) {
-      const a = (Math.PI / 6) * i;
-      const c = colors[i % 4];
-      s += `<line x1="${(x + 2.5 * Math.cos(a)).toFixed(2)}" y1="${(14 + 2.5 * Math.sin(a)).toFixed(2)}" x2="${(x + 8 * Math.cos(a)).toFixed(2)}" y2="${(14 + 8 * Math.sin(a)).toFixed(2)}" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`;
-      s += `<circle cx="${(x + 9.3 * Math.cos(a)).toFixed(2)}" cy="${(14 + 9.3 * Math.sin(a)).toFixed(2)}" r="0.8" fill="${c}"/>`;
-    }
-    return s + `<circle cx="${x}" cy="14" r="1.6" fill="#fff"/>`;
-  },
-};
+function vine(): string {
+  let d = "M0,9";
+  let deco = "";
+  for (let x = 0; x < W; x += 60) {
+    d += ` C${x + 15},4 ${x + 45},14 ${x + 60},9`;
+    deco += leafPair(x + 16, 6.5, -20, 0.65);
+    if (x % 120 === 0) deco += blossom(x + 32, 9.5, "#f2b2c2", 1.5);
+  }
+  return `<path d="${d}" stroke="#6f9468" stroke-width="1" stroke-linecap="round"/>` + deco;
+}
 
-const champagne: Slot = {
-  big: true,
-  draw: (x, hang) =>
-    (hang ? hook(x, 7, "#b8962e") : "") +
-    `<path d="M${x - 4.5} 7 L${x + 4.5} 7 L${x + 3} 13.5 Q${x} 16 ${x - 3} 13.5 Z" fill="#f5d77a" stroke="#b8962e" stroke-width="0.7"/>` +
-    `<line x1="${x}" y1="15.2" x2="${x}" y2="21.5" stroke="#d8d8e0" stroke-width="1.1"/>` +
-    `<line x1="${x - 3.5}" y1="22" x2="${x + 3.5}" y2="22" stroke="#d8d8e0" stroke-width="1.3" stroke-linecap="round"/>` +
-    `<circle cx="${x - 1.2}" cy="10" r="0.7" fill="#fff"/><circle cx="${x + 1.3}" cy="11.6" r="0.6" fill="#fff"/><circle cx="${x + 0.5}" cy="4.5" r="0.8" fill="#f5d77a"/>`,
-};
+function egg(x: number, y: number, s: number, fill: string, band: string): string {
+  const p = (px: number, py: number) => `${f(x + px * s)},${f(y + py * s)}`;
+  return (
+    `<path d="M${p(0, -9)} C${p(5.8, -9)} ${p(6.8, -1.8)} ${p(6.8, 2.2)} C${p(6.8, 7.6)} ${p(3.7, 9)} ${p(0, 9)} C${p(-3.7, 9)} ${p(-6.8, 7.6)} ${p(-6.8, 2.2)} C${p(-6.8, -1.8)} ${p(-5.8, -9)} ${p(0, -9)} Z" fill="${fill}" stroke="#b3ae9c" stroke-width="0.5"/>` +
+    `<polyline points="${p(-6.6, 0)} ${p(-4.4, -2)} ${p(-2.2, 0)} ${p(0, -2)} ${p(2.2, 0)} ${p(4.4, -2)} ${p(6.6, 0)}" stroke="${band}" stroke-width="${f(1.1 * s)}" stroke-linejoin="round"/>` +
+    `<circle cx="${f(x - 2.4 * s)}" cy="${f(y + 4.4 * s)}" r="${f(0.8 * s)}" fill="#f7f8f6"/><circle cx="${f(x + 2.4 * s)}" cy="${f(y + 4.4 * s)}" r="${f(0.8 * s)}" fill="#f7f8f6"/>` +
+    `<ellipse cx="${f(x - 2.6 * s)}" cy="${f(y - 4.6 * s)}" rx="${f(1.2 * s)}" ry="${f(2 * s)}" fill="#fff" opacity="0.5"/>`
+  );
+}
 
-const bunny: Slot = {
-  big: true,
-  draw: (x, hang) =>
-    (hang ? hook(x, 6.5, "#a07850") : "") +
-    `<ellipse cx="${x - 2.4}" cy="9" rx="1.9" ry="5" transform="rotate(-12 ${x - 2.4} 9)" fill="#f3efe8" stroke="#0004" stroke-width="0.5"/>` +
-    `<ellipse cx="${x + 2.4}" cy="9" rx="1.9" ry="5" transform="rotate(12 ${x + 2.4} 9)" fill="#f3efe8" stroke="#0004" stroke-width="0.5"/>` +
-    `<ellipse cx="${x - 2.4}" cy="9.3" rx="0.8" ry="3.4" transform="rotate(-12 ${x - 2.4} 9)" fill="#f9a8d4"/>` +
-    `<ellipse cx="${x + 2.4}" cy="9.3" rx="0.8" ry="3.4" transform="rotate(12 ${x + 2.4} 9)" fill="#f9a8d4"/>` +
-    `<circle cx="${x}" cy="17" r="5.4" fill="#f3efe8" stroke="#0004" stroke-width="0.5"/>` +
-    `<circle cx="${x - 2}" cy="16" r="0.8" fill="#2a2a2a"/><circle cx="${x + 2}" cy="16" r="0.8" fill="#2a2a2a"/>` +
-    `<ellipse cx="${x}" cy="18.2" rx="1" ry="0.7" fill="#f472b6"/>` +
-    `<circle cx="${x - 3.3}" cy="18.6" r="1" fill="#f9a8d4" opacity="0.6"/><circle cx="${x + 3.3}" cy="18.6" r="1" fill="#f9a8d4" opacity="0.6"/>`,
-};
+// ---- Halloween: slate vine, autumn leaves, little orange lanterns ----
 
-const pumpkin: Slot = {
-  big: true,
-  glow: "#ff9a3c",
-  draw: (x, hang) =>
-    (hang ? hook(x, 7, "#5b4a6e") : "") +
-    `<path d="M${x} 9 q0.5 -3 2.5 -3.5" fill="none" stroke="#4d6b1f" stroke-width="1.8" stroke-linecap="round"/>` +
-    `<ellipse cx="${x - 4.6}" cy="16" rx="4.6" ry="6.3" fill="#d9590a"/>` +
-    `<ellipse cx="${x + 4.6}" cy="16" rx="4.6" ry="6.3" fill="#d9590a"/>` +
-    `<ellipse cx="${x}" cy="16" rx="5" ry="6.8" fill="#ff7a1a"/>` +
-    `<path d="M${x - 4.5} 14.5 l1.8 -2.6 l1.8 2.6 z M${x + 0.9} 14.5 l1.8 -2.6 l1.8 2.6 z" fill="#ffd23f"/>` +
-    `<path d="M${x - 5} 17 l1.7 1.6 l1.6 -1 l1.7 1.6 l1.7 -1.6 l1.6 1 l1.7 -1.6 q-1 3.4 -5 3.4 q-4 0 -5 -3.4 z" fill="#ffd23f"/>`,
-};
+const autumnLeaf = (x: number, y: number, r: number, color: string, s = 0.55) =>
+  `<g transform="translate(${x},${y}) rotate(${r}) scale(${s})"><path d="M0,-9 L2,-4 L6,-6 L4,-1 L9,1 L4,3 L5,7 L0,4 L-5,7 L-4,3 L-9,1 L-4,-1 L-6,-6 L-2,-4 Z" fill="${color}" stroke="#5e2412" stroke-width="0.45" stroke-opacity="0.5"/></g>`;
 
-const ghost: Slot = {
-  big: true,
-  draw: (x, hang) =>
-    (hang ? hook(x, 8) : "") +
-    `<path d="M${x - 6} 22 V14 a6 6 0 0 1 12 0 V22 l-2 -2 l-2 2 l-2 -2 l-2 2 l-2 -2 z" fill="#f4f4f8" stroke="#0005" stroke-width="0.6"/>` +
-    `<ellipse cx="${x - 2.2}" cy="14" rx="1.1" ry="1.6" fill="#2a2a2a"/><ellipse cx="${x + 2.2}" cy="14" rx="1.1" ry="1.6" fill="#2a2a2a"/>` +
-    `<ellipse cx="${x}" cy="17.6" rx="1.2" ry="1.4" fill="#2a2a2a"/>`,
-};
+function slateVine(): string {
+  let d = "M0,6";
+  let d2 = "M0,9";
+  let leaves = "";
+  for (let x = 0; x < W; x += 60) {
+    d += ` C${x + 20},2 ${x + 40},11 ${x + 60},6`;
+    d2 += ` C${x + 20},12 ${x + 40},4 ${x + 60},9`;
+    leaves += autumnLeaf(x + 22, 6, 24, x % 120 ? "#cf7f2b" : "#b84a24") + autumnLeaf(x + 48, 9, -38, "#b84a24", 0.45);
+  }
+  return (
+    `<path d="${d}" stroke="#7c7194" stroke-width="1" opacity="0.72"/>` +
+    `<path d="${d2}" stroke="#958db0" stroke-width="0.6" opacity="0.55"/>` +
+    leaves +
+    sag("#958db0", 0.6, 0.6)
+  );
+}
 
-const bat: Slot = {
-  big: true,
-  draw: (x, hang) =>
-    (hang ? hook(x, 10, "#5b4a6e") : "") +
-    `<path d="M${x} 11 q-3 -2.5 -10 -0.5 q2.2 1.6 1.2 4.2 q2 -1 3.2 0.9 q1.8 -1.9 5.6 1.4 q3.8 -3.3 5.6 -1.4 q1.2 -1.9 3.2 -0.9 q-1 -2.6 1.2 -4.2 q-7 -2 -10 0.5 z" fill="#7c3aed" stroke="#3b1a70" stroke-width="0.6"/>` +
-    `<circle cx="${x - 1.2}" cy="12.6" r="0.6" fill="#ffd23f"/><circle cx="${x + 1.2}" cy="12.6" r="0.6" fill="#ffd23f"/>`,
-};
+const lantern = (x: number, y: number) =>
+  `<circle cx="${x}" cy="${y}" r="6" fill="url(#glow)"/><circle cx="${x}" cy="${y}" r="1.7" fill="#ffaa38"/><circle cx="${x}" cy="${y}" r="0.8" fill="#fff3d6"/>`;
 
-const GARLANDS: Record<SeasonalEvent, Garland> = {
+function pumpkin(x: number, y: number, s: number): string {
+  const e = (dx: number, rx: number) =>
+    `<ellipse cx="${f(x + dx * s)}" cy="${f(y)}" rx="${f(rx * s)}" ry="${f(5.6 * s)}" fill="url(#pumpkin)" stroke="#8a3a14" stroke-width="0.5"/>`;
+  return (
+    `<path d="M${f(x)},${f(y - 5 * s)} q${f(0.4 * s)},${f(-2.6 * s)} ${f(2.2 * s)},${f(-3 * s)}" stroke="#4a5a2a" stroke-width="${f(1.5 * s)}" stroke-linecap="round"/>` +
+    e(-3.6, 4.2) +
+    e(3.6, 4.2) +
+    e(0, 4.6) +
+    `<path d="M${f(x - 3.6 * s)},${f(y - 1 * s)} l${f(1.5 * s)},${f(-2.2 * s)} l${f(1.5 * s)},${f(2.2 * s)} z M${f(x + 0.6 * s)},${f(y - 1 * s)} l${f(1.5 * s)},${f(-2.2 * s)} l${f(1.5 * s)},${f(2.2 * s)} z" fill="#5e2412"/>` +
+    `<path d="M${f(x - 3.8 * s)},${f(y + 1.4 * s)} q${f(3.8 * s)},${f(3.4 * s)} ${f(7.6 * s)},0 q${f(-3.8 * s)},${f(1.4 * s)} ${f(-7.6 * s)},0 z" fill="#5e2412"/>`
+  );
+}
+
+function ghost(x: number, y: number, s: number): string {
+  const p = (px: number, py: number) => `${f(x + px * s)},${f(y + py * s)}`;
+  return (
+    `<path d="M${p(-5.5, 8)} L${p(-5.5, 0)} C${p(-5.5, -7.5)} ${p(5.5, -7.5)} ${p(5.5, 0)} L${p(5.5, 8)} L${p(3.7, 6.4)} L${p(1.8, 8)} L${p(0, 6.4)} L${p(-1.8, 8)} L${p(-3.7, 6.4)} Z" fill="url(#ghost)" stroke="#a69ec0" stroke-width="0.5"/>` +
+    `<ellipse cx="${f(x - 2 * s)}" cy="${f(y - 0.5 * s)}" rx="${f(0.9 * s)}" ry="${f(1.3 * s)}" fill="#3a324a"/><ellipse cx="${f(x + 2 * s)}" cy="${f(y - 0.5 * s)}" rx="${f(0.9 * s)}" ry="${f(1.3 * s)}" fill="#3a324a"/>` +
+    `<ellipse cx="${x}" cy="${f(y + 2.6 * s)}" rx="${f(1 * s)}" ry="${f(1.2 * s)}" fill="#3a324a" opacity="0.85"/>`
+  );
+}
+
+function spider(x: number, y: number): string {
+  const legs = "M-3,-2 L-8,-6 L-10,-3 M-3,0 L-9,-1 L-11,3 M-3,2 L-8,4 L-9,8 M-2,3 L-5,7 L-5,11";
+  return (
+    `<line x1="${x}" y1="7" x2="${x}" y2="${y - 3}" stroke="#9a93b3" stroke-width="0.6" opacity="0.75"/>` +
+    `<g transform="translate(${x},${y}) scale(0.62)"><path d="${legs}" stroke="#b3abc9" stroke-width="1"/><path d="${legs}" transform="scale(-1,1)" stroke="#b3abc9" stroke-width="1"/><ellipse cx="0" cy="0" rx="3.4" ry="4" fill="#3a324a" stroke="#b3abc9" stroke-width="0.8"/><circle cx="0" cy="-4.6" r="2" fill="#3a324a" stroke="#b3abc9" stroke-width="0.8"/></g>`
+  );
+}
+
+function bat(x: number, y: number, s: number): string {
+  return `<g transform="translate(${x},${y}) scale(${s})"><path d="M0,0 q-3,-2.5 -10,-0.5 q2.2,1.6 1.2,4.2 q2,-1 3.2,0.9 q1.8,-1.9 5.6,1.4 q3.8,-3.3 5.6,-1.4 q1.2,-1.9 3.2,-0.9 q-1,-2.6 1.2,-4.2 q-7,-2 -10,0.5 z" fill="#6c6282" stroke="#3a324a" stroke-width="0.6"/><circle cx="-1.1" cy="1.4" r="0.55" fill="#ffaa38"/><circle cx="1.1" cy="1.4" r="0.55" fill="#ffaa38"/></g>`;
+}
+
+// ---- New Year: art-deco gold, silver streamers, line fireworks ----
+
+function decoLine(): string {
+  let dots = "";
+  let diamonds = "";
+  for (let x = 5; x < W; x += 10) dots += `<circle cx="${x}" cy="8.5" r="0.7" fill="#f3dfa6" opacity="0.75"/>`;
+  for (let x = 0; x <= W; x += 60)
+    diamonds += `<rect x="${x - 2.5}" y="6" width="5" height="5" transform="rotate(45 ${x} 8.5)" stroke="#d4b060" stroke-width="0.9" fill="#1e1f2200"/><circle cx="${x}" cy="8.5" r="1" fill="#f3dfa6"/>`;
+  return dots + diamonds + sag("#d4b060", 0.6, 0.6);
+}
+
+const sparkle = (x: number, y: number, color: string, r = 4.4) =>
+  `<polygon points="${f(x)},${f(y - r)} ${f(x + r * 0.32)},${f(y - r * 0.32)} ${f(x + r)},${f(y)} ${f(x + r * 0.32)},${f(y + r * 0.32)} ${f(x)},${f(y + r)} ${f(x - r * 0.32)},${f(y + r * 0.32)} ${f(x - r)},${f(y)} ${f(x - r * 0.32)},${f(y - r * 0.32)}" fill="${color}" opacity="0.95"/>`;
+
+function burst(x: number, y: number, r: number, color: string): string {
+  let s = "";
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI / 6) * i;
+    const r0 = i % 2 ? r * 0.35 : r * 0.2;
+    const r1 = i % 2 ? r * 0.7 : r;
+    s += `<line x1="${f(x + r0 * Math.cos(a))}" y1="${f(y + r0 * Math.sin(a))}" x2="${f(x + r1 * Math.cos(a))}" y2="${f(y + r1 * Math.sin(a))}"/>`;
+  }
+  return `<g stroke="${color}" stroke-width="0.9" stroke-linecap="round">${s}</g><circle cx="${x}" cy="${y}" r="1.1" fill="#f3dfa6"/>`;
+}
+
+function flute(x: number, top: number, s: number): string {
+  const p = (px: number, py: number) => `${f(x + px * s)},${f(top + py * s)}`;
+  return (
+    `<path d="M${p(-3.2, 0)} L${p(3.2, 0)} L${p(2.2, 9)} Q${p(0, 11)} ${p(-2.2, 9)} Z" fill="#f3dfa6" fill-opacity="0.45" stroke="#d4b060" stroke-width="0.8"/>` +
+    `<path d="M${p(-2.9, 2.5)} L${p(2.9, 2.5)}" stroke="#d4b060" stroke-width="0.5" opacity="0.7"/>` +
+    `<line x1="${f(x)}" y1="${f(top + 10.6 * s)}" x2="${f(x)}" y2="${f(top + 16 * s)}" stroke="#aec0cf" stroke-width="0.9"/>` +
+    `<line x1="${f(x - 3 * s)}" y1="${f(top + 16.4 * s)}" x2="${f(x + 3 * s)}" y2="${f(top + 16.4 * s)}" stroke="#aec0cf" stroke-width="1" stroke-linecap="round"/>` +
+    `<circle cx="${f(x - 0.8 * s)}" cy="${f(top + 5 * s)}" r="${f(0.5 * s)}" fill="#fff"/><circle cx="${f(x + 0.9 * s)}" cy="${f(top + 6.8 * s)}" r="${f(0.45 * s)}" fill="#fff"/>`
+  );
+}
+
+const streamer = (x: number, y: number, grad: string) =>
+  `<path d="M${x},${y} c-4,4 4,7 0,11 c-4,4 4,7 0,11" stroke="url(#${grad})" stroke-width="2.2" stroke-linecap="round"/>`;
+
+// ---- Seasons ----
+
+const SEASONS: Record<SeasonalEvent, Season> = {
   christmas: {
-    cord: "#2f5a34",
-    ground: "#f4f8ff",
-    slots: [bulb("#ff4040"), tree, bulb("#ffd23f"), santaHat, bulb("#3ddc84"), tree, bulb("#4aa8ff"), santaHat],
+    line: `stroke="#3a8064" stroke-opacity="0.82"`,
+    defs:
+      ballDef("red", "#f26b73", "#bd2430", "#6e1118") +
+      ballDef("gold", "#faea9e", "#cfa03a", "#7d5c18") +
+      `<linearGradient id="fir" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#46906a"/><stop offset="100%" stop-color="#1f6142"/></linearGradient>` +
+      glowDef("glow", "#ffcf66", 0.72),
+    base: firGarland(),
+    light: warmLight,
+    hang: [
+      bauble("red"),
+      (x) => ({ svg: thread(x, 12, "#c8a85a") + firTree(x, 10.5, 21) }),
+      bauble("gold"),
+      (x) => ({ svg: thread(x, 15, "#c8a85a") + santaHat(x, 16, 0.85) }),
+    ],
   },
   newyear: {
-    cord: "#b8962e",
-    slots: [star("#ffd700"), burst, star("#e8e8f0"), champagne, star("#ffb347"), burst, star("#e8e8f0"), champagne],
+    line: `stroke="#d4b060" stroke-opacity="0.9"`,
+    defs:
+      `<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f7e4a8"/><stop offset="50%" stop-color="#d4b060"/><stop offset="100%" stop-color="#9e7b30"/></linearGradient>` +
+      `<linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#eaf1f7"/><stop offset="50%" stop-color="#aec0cf"/><stop offset="100%" stop-color="#768b9c"/></linearGradient>` +
+      glowDef("glow", "#f3dfa6", 0.6) +
+      glowDef("glowc", "#7accd9", 0.5),
+    base: decoLine(),
+    light: (x, y) =>
+      `<circle cx="${x}" cy="${y}" r="6" fill="url(#${x % 120 === 30 ? "glow" : "glowc"})"/>` + sparkle(x, y, x % 120 === 30 ? "#f3dfa6" : "#7accd9", 3.6),
+    hang: [
+      (x) => ({ svg: thread(x, 15, "#d4b060") + burst(x, 23, 9, "#e3c57b"), lit: true }),
+      (x) => ({ svg: thread(x, 9, "#aec0cf") + streamer(x, 9, "silver") }),
+      (x) => ({ svg: thread(x, 15, "#d4b060") + burst(x, 23, 8, "#7accd9"), lit: true }),
+      (x) => ({ svg: thread(x, 12, "#d4b060") + flute(x, 12, 1.15) }),
+    ],
   },
   easter: {
-    cord: "#a07850",
-    ground: "#5fbf4a",
-    slots: [egg("#f9a8d4"), bunny, egg("#fde68a"), egg("#86efac"), bunny, egg("#c4b5fd")],
+    line: `stroke="#7da376" stroke-opacity="0.85"`,
+    defs: "",
+    base: vine(),
+    hang: [
+      (x) => ({ svg: thread(x, 15, "#6f9468") + egg(x, 23, 0.85, "#f2b2c2", "#f7f8f6") }),
+      (x) => ({ svg: blossom(x, 15, "#f2b2c2", 2.6) + leafPair(x + 2, 17, 40, 0.7) }),
+      (x) => ({ svg: thread(x, 15, "#6f9468") + egg(x, 23, 0.85, "#f7d97e", "#e8b84b") }),
+      (x) => ({ svg: thread(x, 15, "#6f9468") + egg(x, 23, 0.85, "#c9b8e8", "#f7f8f6") }),
+    ],
   },
   halloween: {
-    cord: "#5b4a6e",
-    slots: [pumpkin, bulb("#a855f7"), ghost, bulb("#4ade80"), pumpkin, bat, bulb("#a855f7"), bat],
+    line: `stroke="#6c6282" stroke-opacity="0.88"`,
+    defs:
+      ballDef("pumpkin", "#ffc06a", "#ff8c1a", "#b8551a") +
+      `<radialGradient id="ghost" cx="45%" cy="30%" r="75%"><stop offset="0%" stop-color="#fafcff"/><stop offset="70%" stop-color="#e3ebfa"/><stop offset="100%" stop-color="#ccd8f0"/></radialGradient>` +
+      glowDef("glow", "#ffaa38", 0.6),
+    base: slateVine(),
+    light: lantern,
+    hang: [
+      (x) => ({ svg: thread(x, 15, "#9a93b3") + pumpkin(x, 22, 1) }),
+      (x) => ({ svg: spider(x, 25) }),
+      (x) => ({ svg: thread(x, 15, "#9a93b3") + ghost(x, 22, 0.95) }),
+      (x) => ({ svg: thread(x, 14, "#9a93b3") + bat(x, 15, 0.85) }),
+    ],
   },
 };
 
 type Edge = "top" | "side" | "bottom";
-
-function edgeSlots(g: Garland, edge: Edge): (Slot | null)[] {
-  if (edge === "side") return g.slots.filter((s) => !s.big);
-  if (edge === "bottom") return g.slots.map((s) => (s.big ? s : null)); // keep the spacing
-  return g.slots;
-}
-
 const svgUrl = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
-function edgeStyle(g: Garland, edge: Edge): React.CSSProperties {
-  const slots = edgeSlots(g, edge);
-  const w = SEG * slots.length;
-  let body = "";
-  if (edge !== "bottom") {
-    let cord = "M0 3";
-    slots.forEach((_, i) => (cord += ` Q${SEG * i + SEG / 2} 9 ${SEG * (i + 1)} 3`));
-    body += `<path d="${cord}" fill="none" stroke="${g.cord}" stroke-width="1.5"/>`;
-  } else if (g.ground) {
-    let band = `M0 ${DEPTH}`;
-    for (let x = 0; x <= w; x += 11) band += ` L${x} ${DEPTH - 2.5 - ((x / 11) % 2 ? 1.5 : 0)}`;
-    body += `<path d="${band} L${w} ${DEPTH} Z" fill="${g.ground}" opacity="0.9"/>`;
-  }
-  // Lit ornaments go into two extra layers (alternating) so they can blink.
-  // Alternate by lamp, not by slot, so neighbouring lamps never blink together.
+function edgeStyle(sz: Season, edge: Edge): React.CSSProperties {
+  // garland + lights; the bottom edge gets it mirrored onto the window edge
+  let garland = `<line x1="0" y1="4" x2="${W}" y2="4" ${sz.line} stroke-width="1.5"/>` + sz.base;
   const lit = ["", ""];
-  const group = new Map<number, number>();
-  slots.forEach((s, i) => {
-    if (!s) return;
-    const d = s.draw(SEG * i + SEG / 2, edge !== "bottom");
-    if (!s.glow) return void (body += d);
-    const parity = group.size % 2;
-    group.set(i, parity);
-    lit[parity] += d;
-  });
-  if (edge === "bottom" && g.ground) {
-    // snow/grass in front of the motifs' feet
-    let band = `M0 ${DEPTH}`;
-    for (let x = 0; x <= w; x += 7) band += ` L${x} ${DEPTH - 1.2 - ((x / 7) % 2 ? 1 : 0)}`;
-    body += `<path d="${band} L${w} ${DEPTH} Z" fill="${g.ground}"/>`;
+  if (sz.light) for (let i = 0; i < 4; i++) lit[i % 2] += sz.light(30 + 60 * i, 14);
+  if (edge === "bottom") {
+    const flip = (s: string) => (s ? `<g transform="translate(0 ${D}) scale(1 -1)">${s}</g>` : "");
+    garland = flip(garland);
+    lit[0] = flip(lit[0]);
+    lit[1] = flip(lit[1]);
   }
-  const svg = (inner: string) =>
-    svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${DEPTH}" viewBox="0 0 ${w} ${DEPTH}">${inner}</svg>`);
-  const glow = (parity: number) =>
-    [
-      lit[parity] ? svg(lit[parity]) : null,
-      ...slots.map((s, i) =>
-        s?.glow && group.get(i) === parity
-          ? `radial-gradient(circle at ${(((i + 0.5) / slots.length) * 100).toFixed(3)}% 58%, ${s.glow}cc 0, ${s.glow}55 5px, transparent 12px)`
-          : null,
-      ),
-    ]
-      .filter(Boolean)
-      .join(",") || "none";
+  let body = garland;
+  const motifs = edge === "top" ? sz.hang : [];
+  let n = 0;
+  motifs.forEach((m, i) => {
+    // the first motif sits on the tile seam: draw it on both ends
+    const parts = i === 0 ? [m(0), m(W)] : [m(60 * i)];
+    const svg = parts.map((p) => p.svg).join("");
+    if (parts[0].lit) lit[n++ % 2] += svg;
+    else body += svg;
+  });
+  const doc = (inner: string) =>
+    inner
+      ? svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${D}" viewBox="0 0 ${W} ${D}" fill="none"><defs>${sz.defs}</defs>${inner}</svg>`)
+      : "none";
   return {
-    "--season-tile": svg(body),
-    "--season-glow-a": glow(0),
-    "--season-glow-b": glow(1),
-    "--season-tile-w": `${w}px`,
+    "--season-tile": doc(body),
+    "--season-glow-a": doc(lit[0]),
+    "--season-glow-b": doc(lit[1]),
   } as React.CSSProperties;
 }
 
+// Hand-drawn corner pieces (220×220 viewBox), one set per event.
+const CORNERS = import.meta.glob<string>("./assets/seasonal/*/corner-*.svg", { eager: true, query: "?url", import: "default" });
+const corner = (event: SeasonalEvent, pos: string) => CORNERS[`./assets/seasonal/${event}/corner-${pos}.svg`];
+
 export function SeasonalFrame({ event }: { event: SeasonalEvent | null }) {
   if (!event) return null;
-  const g = GARLANDS[event];
+  const sz = SEASONS[event];
   return (
-    <div className={`ts-season-frame ts-season-${event}`} style={{ "--season-depth": `${DEPTH}px` } as React.CSSProperties} aria-hidden="true">
+    <div className={`ts-season-frame ts-season-${event}`} aria-hidden="true">
       {(["top", "right", "bottom", "left"] as const).map((edge) => (
-        <div key={edge} className={`ts-season-edge ts-season-${edge}`} style={edgeStyle(g, edge === "left" || edge === "right" ? "side" : edge)}>
+        <div key={edge} className={`ts-season-edge ts-season-${edge}`} style={edgeStyle(sz, edge === "left" || edge === "right" ? "side" : edge)}>
           <div className="ts-season-lights" />
           <div className="ts-season-glow ts-season-glow-a" />
           <div className="ts-season-glow ts-season-glow-b" />
         </div>
+      ))}
+      {(["tl", "tr", "bl", "br"] as const).map((pos) => (
+        <img key={pos} className={`ts-season-corner ts-season-corner-${pos}`} src={corner(event, pos)} alt="" draggable={false} />
       ))}
     </div>
   );

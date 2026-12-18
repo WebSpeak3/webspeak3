@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" fill="none">
+<defs>
+  <linearGradient id="ws3-sil-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#f7e4a8"/>
+    <stop offset="50%" stop-color="#d4b060"/>
+    <stop offset="100%" stop-color="#9e7b30"/>
+  </linearGradient>
+  <linearGradient id="ws3-sil-silver" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#eaf1f7"/>
+    <stop offset="50%" stop-color="#aec0cf"/>
+    <stop offset="100%" stop-color="#768b9c"/>
+  </linearGradient>
+</defs><g transform="translate(220,220) scale(-1,-1)">
+<path d="M4,220 L4,14 L14,4 L220,4" stroke="url(#ws3-sil-gold)" stroke-width="1.5"/>
+<rect x="6.5" y="6.5" width="7" height="7" stroke="#d4b060" stroke-width="1.0" fill="none"/>
+<circle cx="10" cy="10" r="1.4" fill="#f3dfa6"/>
+<path d="M12,26 A14,14 0 0 1 26,12" stroke="#d4b060" stroke-width="0.95"/>
+<g stroke="#e3c57b" stroke-width="0.9" stroke-linecap="round"><line x1="21.8" y1="14.1" x2="45.3" y2="19.1"/><line x1="21.0" y1="16.4" x2="42.6" y2="26.9"/><line x1="19.7" y1="18.4" x2="38.0" y2="33.9"/><line x1="17.9" y1="20.1" x2="32.0" y2="39.5"/><line x1="15.7" y1="21.3" x2="24.7" y2="43.5"/><line x1="14.1" y1="21.8" x2="19.1" y2="45.3"/></g>
+<g stroke="#dfb968" stroke-width="1.15" stroke-linecap="round"><line x1="42.0" y1="66.0" x2="56.0" y2="66.0"/><line x1="43.8" y1="68.8" x2="49.7" y2="71.6"/><line x1="40.5" y1="69.1" x2="49.2" y2="80.1"/><line x1="39.4" y1="72.3" x2="40.9" y2="78.6"/><line x1="37.1" y1="69.9" x2="34.0" y2="83.5"/><line x1="34.0" y1="71.1" x2="29.9" y2="76.1"/><line x1="34.4" y1="67.7" x2="21.8" y2="73.8"/><line x1="31.5" y1="66.0" x2="25.0" y2="66.0"/><line x1="34.4" y1="64.3" x2="21.8" y2="58.2"/><line x1="34.0" y1="60.9" x2="29.9" y2="55.9"/><line x1="37.1" y1="62.1" x2="34.0" y2="48.5"/><line x1="39.4" y1="59.7" x2="40.9" y2="53.4"/><line x1="40.5" y1="62.9" x2="49.2" y2="51.9"/><line x1="43.8" y1="63.2" x2="49.7" y2="60.4"/><circle cx="38.0" cy="66.0" r="1.6" fill="#dfb968" stroke="none"/></g>
+<g stroke="#7accd9" stroke-width="1.05" stroke-linecap="round"><line x1="69.3" y1="36.0" x2="81.0" y2="36.0"/><line x1="70.7" y1="38.7" x2="75.4" y2="41.4"/><line x1="67.7" y1="38.9" x2="73.5" y2="49.0"/><line x1="66.0" y1="41.4" x2="66.0" y2="46.8"/><line x1="64.3" y1="38.9" x2="58.5" y2="49.0"/><line x1="61.3" y1="38.7" x2="56.6" y2="41.4"/><line x1="62.7" y1="36.0" x2="51.0" y2="36.0"/><line x1="61.3" y1="33.3" x2="56.6" y2="30.6"/><line x1="64.3" y1="33.1" x2="58.5" y2="23.0"/><line x1="66.0" y1="30.6" x2="66.0" y2="25.2"/><line x1="67.6" y1="33.1" x2="73.5" y2="23.0"/><line x1="70.7" y1="33.3" x2="75.4" y2="30.6"/><circle cx="66.0" cy="36.0" r="1.3" fill="#7accd9" stroke="none"/></g>
+<g stroke="#e8cd87" stroke-width="0.85" stroke-linecap="round"><line x1="59.6" y1="92.0" x2="65.5" y2="92.0"/><line x1="59.9" y1="93.9" x2="61.8" y2="95.8"/><line x1="58.0" y1="93.7" x2="58.0" y2="99.5"/><line x1="56.1" y1="93.9" x2="54.2" y2="95.8"/><line x1="56.4" y1="92.0" x2="50.5" y2="92.0"/><line x1="56.1" y1="90.1" x2="54.2" y2="88.2"/><line x1="58.0" y1="90.3" x2="58.0" y2="84.5"/><line x1="59.9" y1="90.1" x2="61.8" y2="88.2"/><circle cx="58.0" cy="92.0" r="1.2" fill="#e8cd87" stroke="none"/></g>
+<path d="M98,17 C106,9 114,24 123,16 C131,9 138,24 148,15" stroke="url(#ws3-sil-silver)" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M17,100 C9,108 24,116 16,125 C9,133 24,140 15,150" stroke="url(#ws3-sil-gold)" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+<polygon points="43.0,28.8 44.5,33.5 49.2,35.0 44.5,36.5 43.0,41.2 41.5,36.5 36.8,35.0 41.5,33.5" fill="#b7cde0" opacity="0.95"/>
+<polygon points="90.0,21.6 91.1,24.9 94.4,26.0 91.1,27.1 90.0,30.4 88.9,27.1 85.6,26.0 88.9,24.9" fill="#f3dfa6" opacity="0.95"/>
+<polygon points="27.0,89.4 28.1,92.9 31.6,94.0 28.1,95.1 27.0,98.6 25.9,95.1 22.4,94.0 25.9,92.9" fill="#f3dfa6" opacity="0.95"/>
+<polygon points="160.0,13.5 160.8,16.2 163.5,17.0 160.8,17.8 160.0,20.5 159.2,17.8 156.5,17.0 159.2,16.2" fill="#7accd9" opacity="0.9"/>
+<polygon points="17.0,158.5 17.8,161.2 20.5,162.0 17.8,162.8 17.0,165.5 16.2,162.8 13.5,162.0 16.2,161.2" fill="#7accd9" opacity="0.9"/>
+<circle cx="84" cy="52" r="1.4" fill="#f3dfa6"/>
+<circle cx="51" cy="112" r="1.2" fill="#aec0cf"/>
+<circle cx="136" cy="27" r="1.1" fill="#f3dfa6"/>
+<circle cx="29" cy="134" r="1.1" fill="#7accd9"/>
+</g>
+</svg>

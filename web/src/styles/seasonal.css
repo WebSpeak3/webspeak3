@@ -1,9 +1,11 @@
-/* Seasonal frame: fixed above every theme, never takes a click. The top and
-   side edges are a light string (sides rotated into place), the bottom edge
-   is upright motifs standing on the window edge. */
+/* Seasonal frame: fixed above every theme, never takes a click. Four
+   hand-drawn corner pieces (220-unit viewBox) with a garland tile between
+   them, drawn in the same units: 1u = corner size / 220. */
 .ts-season-frame {
-  --season-scale: 1;
-  --season-size: calc(var(--season-depth) * var(--season-scale));
+  --season-corner: clamp(170px, 15vw, 240px);
+  --season-u: calc(var(--season-corner) / 220);
+  --season-start: calc(var(--season-u) * 130); /* starts under the corner and fades in */
+  --season-size: calc(var(--season-u) * 36);
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -11,35 +13,55 @@
   overflow: hidden;
 }
 .ts-mobile .ts-season-frame {
-  --season-scale: 0.72;
+  --season-corner: 120px;
 }
 
 .ts-season-edge {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
+  left: var(--season-start);
+  width: calc(100% - 2 * var(--season-start));
   height: var(--season-size);
   transform-origin: top left;
+  /* fade in/out underneath the corner pieces so there is no visible seam */
+  --season-fade: linear-gradient(to right, transparent 0, #000 calc(var(--season-u) * 70), #000 calc(100% - var(--season-u) * 70), transparent 100%);
+  -webkit-mask-image: var(--season-fade);
+  mask-image: var(--season-fade);
 }
 .ts-season-bottom {
   top: auto;
   bottom: 0;
 }
+.ts-season-left,
+.ts-season-right {
+  top: var(--season-start);
+  width: calc(100vh - 2 * var(--season-start));
+}
 .ts-season-left {
-  width: 100vh;
+  left: 0;
   transform: rotate(-90deg) translateX(-100%);
 }
 .ts-season-right {
   left: 100%;
-  width: 100vh;
   transform: rotate(90deg);
 }
+
+.ts-season-corner {
+  position: absolute;
+  width: var(--season-corner);
+  height: var(--season-corner);
+  user-select: none;
+}
+.ts-season-corner-tl { top: 0; left: 0; }
+.ts-season-corner-tr { top: 0; right: 0; }
+.ts-season-corner-bl { bottom: 0; left: 0; }
+.ts-season-corner-br { bottom: 0; right: 0; }
 
 .ts-season-edge > div {
   position: absolute;
   inset: 0;
-  background-size: calc(var(--season-tile-w) * var(--season-scale)) var(--season-size);
+  background-size: calc(var(--season-u) * 240) var(--season-size);
+  background-position: calc(var(--season-u) * -15) 0; /* start between a light and an ornament */
   background-repeat: repeat-x;
 }
 .ts-season-lights { background-image: var(--season-tile); }
@@ -53,6 +75,14 @@
   100% { opacity: 1; }
 }
 
+/* The little ghost in the Halloween corner floats. */
+.ts-season-halloween .ts-season-corner-bl { animation: ts-season-bob 4.2s ease-in-out infinite; }
+@keyframes ts-season-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ts-season-corner { animation: none; }
   .ts-season-glow { animation: none; opacity: 1; }
 }
