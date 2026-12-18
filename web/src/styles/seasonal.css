@@ -1,0 +1,58 @@
+/* Seasonal frame: fixed above every theme, never takes a click. The top and
+   side edges are a light string (sides rotated into place), the bottom edge
+   is upright motifs standing on the window edge. */
+.ts-season-frame {
+  --season-scale: 1;
+  --season-size: calc(var(--season-depth) * var(--season-scale));
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483000;
+  overflow: hidden;
+}
+.ts-mobile .ts-season-frame {
+  --season-scale: 0.72;
+}
+
+.ts-season-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--season-size);
+  transform-origin: top left;
+}
+.ts-season-bottom {
+  top: auto;
+  bottom: 0;
+}
+.ts-season-left {
+  width: 100vh;
+  transform: rotate(-90deg) translateX(-100%);
+}
+.ts-season-right {
+  left: 100%;
+  width: 100vh;
+  transform: rotate(90deg);
+}
+
+.ts-season-edge > div {
+  position: absolute;
+  inset: 0;
+  background-size: calc(var(--season-tile-w) * var(--season-scale)) var(--season-size);
+  background-repeat: repeat-x;
+}
+.ts-season-lights { background-image: var(--season-tile); }
+.ts-season-glow-a { background-image: var(--season-glow-a); animation: ts-season-twinkle 2.6s ease-in-out infinite; }
+.ts-season-glow-b { background-image: var(--season-glow-b); animation: ts-season-twinkle 2.6s ease-in-out -1.3s infinite; }
+
+/* Blink like a light string: on, quick fade, dimmed (still visible), back on. */
+@keyframes ts-season-twinkle {
+  0%, 42% { opacity: 1; }
+  50%, 92% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-season-glow { animation: none; opacity: 1; }
+}

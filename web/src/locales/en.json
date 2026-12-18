@@ -307,6 +307,7 @@
   "design.theme.ide": "Command Center",
   "design.theme.ide.desc": "A technical, flat IDE-style layout for power users.",
   "design.idePixelFont": "Pixel terminal font",
+  "design.seasonalDeco": "Seasonal decoration (Christmas, Easter …)",
   "design.theme": "Theme",
   "design.customThemes": "Custom designs",
   "design.iconPack": "Icon pack",

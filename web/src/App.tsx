@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { identityUid } from "./identityUid";
+import { SeasonalFrame, SeasonalToggle, currentSeasonalEvent, useSeasonalEnabled } from "./seasonal";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import "./App.css";
@@ -8041,6 +8042,7 @@ function DesignPanel({
                 {t("design.idePixelFont")}
               </label>
             )}
+            <SeasonalToggle label={t("design.seasonalDeco")} />
             <label className="ts-options-field">
               {t("design.iconPack")}
               <select value={prefs.iconPackId} onChange={(e) => prefs.setIconPackId(e.target.value)}>
@@ -9117,6 +9119,7 @@ function AppInner() {
   const [serverLicenseId, setServerLicenseId] = useState(0);
   const [serverBannerUrl, setServerBannerUrl] = useState("");
   const [showServerBanner, setShowServerBanner] = useState(() => localStorage.getItem(SERVER_BANNER_KEY) !== "off");
+  const [seasonalEnabled] = useSeasonalEnabled();
   const [idePixelFont, setIdePixelFont] = useState(() => localStorage.getItem(IDE_PIXEL_FONT_KEY) !== "off");
   const [chatImages, setChatImages] = useState(() => localStorage.getItem(CHAT_IMAGES_KEY) === "on");
   const [serverWelcomeMessage, setServerWelcomeMessage] = useState("");
@@ -13041,6 +13044,7 @@ function AppInner() {
     ? t("publish.demoUnavailable")
     : `${publishingAll ? t("publish.stop") : t("publish.start")}`;
 
+  const seasonalEvent = seasonalEnabled ? currentSeasonalEvent() : null;
   const themeClassName = `ts-app ts-theme-${theme}${designThemeClassName(designTheme)}${
     activeCustomTheme ? " ts-design-custom" : ""
   }`;
@@ -13100,6 +13104,7 @@ function AppInner() {
       data-custom-theme={activeCustomTheme?.id}
       data-design-theme={designTheme}
     >
+      <SeasonalFrame event={seasonalEvent} />
       {DEMO_MODE && (
         <div className="ts-demo-banner">
           Demo mode — simulated data only, no real TeamSpeak server involved.{" "}
