@@ -277,7 +277,7 @@ function edgeStyle(g: Garland, edge: Edge): React.CSSProperties {
     [
       lit[parity] ? svg(lit[parity]) : null,
       ...slots.map((s, i) =>
-        group.get(i) === parity
+        s?.glow && group.get(i) === parity
           ? `radial-gradient(circle at ${(((i + 0.5) / slots.length) * 100).toFixed(3)}% 58%, ${s.glow}cc 0, ${s.glow}55 5px, transparent 12px)`
           : null,
       ),
