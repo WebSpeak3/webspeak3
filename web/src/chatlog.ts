@@ -15,6 +15,8 @@ export interface ChatSettings {
   notifyServer: boolean;
   notifyChannel: boolean;
   notifyPrivate: boolean;
+  /** System notification for pokes/messages while the tab is in the background. */
+  desktopNotify: boolean;
 }
 
 export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
@@ -29,6 +31,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   notifyServer: false,
   notifyChannel: true,
   notifyPrivate: true,
+  desktopNotify: false,
 };
 
 const SETTINGS_KEY = "webspeak3:chat-settings";

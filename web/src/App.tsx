@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { identityUid } from "./identityUid";
+import { desktopNotify, desktopNotifySupported } from "./desktopNotify";
 import { SeasonalFrame, SeasonalToggle, currentSeasonalEvent, useSeasonalEnabled } from "./seasonal";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -7327,6 +7328,23 @@ function ChatPanel() {
               {t(`chatSettings.${key}`)}
             </label>
           ))}
+          {desktopNotifySupported && (
+            <label className="ts-options-checkbox">
+              <input
+                type="checkbox"
+                checked={chat.desktopNotify && Notification.permission === "granted"}
+                onChange={async (e) => {
+                  const on = e.target.checked;
+                  if (on && (await Notification.requestPermission()) !== "granted") {
+                    alert(t("chatSettings.desktopNotifyDenied"));
+                    return;
+                  }
+                  set({ desktopNotify: on });
+                }}
+              />
+              {t("chatSettings.desktopNotify")}
+            </label>
+          )}
         </fieldset>
       </div>
     </>
@@ -10388,6 +10406,8 @@ function AppInner() {
           if (!fromSelf && activeTabRef.current !== tab && (tab === "channel" ? settings.notifyChannel : settings.notifyServer))
             setChatUnread((prev) => ({ ...prev, [tab]: true }));
           recordUrlsFromMessage(data.message, data.from);
+          if (!fromSelf && (tab === "channel" ? settings.notifyChannel : settings.notifyServer))
+            void desktopNotify(settings.desktopNotify, `${data.from} (${t(tab === "channel" ? "chatSettings.notifyChannel" : "chatSettings.notifyServer")})`, data.message);
           void notify(fromSelf ? "CHAT_SENT_MESSAGE" : "CHAT_RECEIVED_MESSAGE");
           break;
         }
@@ -10426,6 +10446,7 @@ function AppInner() {
           if (settings.logPrivate)
             appendChatLog(connectHost, logKind, { from: data.partnerName, message: data.message, self: data.fromSelf });
           recordUrlsFromMessage(data.message, data.fromSelf ? connectNickname : data.partnerName);
+          if (!data.fromSelf && settings.notifyPrivate) void desktopNotify(settings.desktopNotify, data.partnerName, data.message);
           void notify(data.fromSelf ? "CHAT_SENT_MESSAGE" : "CHAT_RECEIVED_MESSAGE");
           break;
         }
@@ -10504,6 +10525,7 @@ function AppInner() {
             setPokes((prev) => [...prev, { id, from: data.from, message: data.message }]);
             setTimeout(() => setPokes((prev) => prev.filter((p) => p.id !== id)), 10000);
           }
+          void desktopNotify(chatSettingsRef.current.desktopNotify, t("notify.poke", { name: data.from }), data.message ?? "");
           void notify("OTHER_RECEIVED_POKE", { clientName: data.from });
           break;
         }

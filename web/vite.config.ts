@@ -100,6 +100,8 @@ export default defineConfig({
         // would otherwise open the client instead when UI and gateway share
         // an origin.
         navigateFallbackDenylist: [/^\/api\//],
+        // notificationclick handler for desktopNotify.ts (public/sw-notify.js).
+        importScripts: ['sw-notify.js'],
       },
     }),
   ],
