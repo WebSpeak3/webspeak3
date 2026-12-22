@@ -10609,7 +10609,11 @@ function AppInner() {
                 ? t("connectError.gatewayFull")
                 : data.code === "turnstile_failed"
                   ? t("connectError.botCheck")
-                  : data.message
+                  : data.code === "too_many_connections"
+                    ? t("connectError.tooManyConnections")
+                    : data.code === "connect_rate_limited"
+                      ? t("connectError.rateLimited")
+                      : data.message
             );
             updateTabMeta(sessionId, { connecting: false, connected: false });
           }

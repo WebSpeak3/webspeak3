@@ -602,12 +602,6 @@ const wss = new WebSocketServer({
     if (ALLOWED_ORIGINS.length > 0 && origin && !ALLOWED_ORIGINS.includes(origin.toLowerCase())) {
       return done(false, 403, "Origin not allowed");
     }
-    const ip = clientIp(req);
-    const MAX_CONNECTIONS_PER_IP = maxConnectionsPerIp();
-    if (MAX_CONNECTIONS_PER_IP > 0 && (connectionsPerIp.get(ip) ?? 0) >= MAX_CONNECTIONS_PER_IP) {
-      console.warn(`[ratelimit] too many open connections from one IP (limit ${MAX_CONNECTIONS_PER_IP})`);
-      return done(false, 429, "Too many connections");
-    }
     done(true);
   },
 });
@@ -744,7 +738,15 @@ wss.on("connection", (socket: WebSocket, req: IncomingMessage) => {
     return;
   }
 
+  // Per-IP cap, checked here rather than in verifyClient for the same reason.
   const ip = clientIp(req);
+  const MAX_CONNECTIONS_PER_IP = maxConnectionsPerIp();
+  if (MAX_CONNECTIONS_PER_IP > 0 && (connectionsPerIp.get(ip) ?? 0) >= MAX_CONNECTIONS_PER_IP) {
+    console.warn(`[ratelimit] too many open connections from one IP (limit ${MAX_CONNECTIONS_PER_IP})`);
+    socket.send(JSON.stringify({ type: "error", code: "too_many_connections", message: `Too many open connections from your network (limit ${MAX_CONNECTIONS_PER_IP}). Close another WebSpeak3 tab or server tab and try again.` }));
+    socket.close(1008, "Too many connections");
+    return;
+  }
   connectionsPerIp.set(ip, (connectionsPerIp.get(ip) ?? 0) + 1);
 
   // The hosted UI updates on every push, the gateway only when its image is
@@ -813,7 +815,7 @@ wss.on("connection", (socket: WebSocket, req: IncomingMessage) => {
         if (connectRateLimit() > 0 && isConnectRateLimited(ip)) {
           console.warn(`[ratelimit] too many connects from one IP, target host=${msg.host}`);
           socket.send(
-            JSON.stringify({ type: "error", message: "Too many connection attempts. Please wait a minute." }),
+            JSON.stringify({ type: "error", code: "connect_rate_limited", message: "Too many connection attempts. Please wait a minute." }),
           );
           break;
         }

@@ -726,6 +726,8 @@
   "serverContext.disconnect": "Verbindung trennen",
   "connectError.dismiss": "Schließen",
   "connectError.gatewayFull": "Das Gateway ist gerade voll. Versuch es in ein paar Minuten nochmal – oder hoste WebSpeak3 selbst: github.com/WebSpeak3/webspeak3",
+  "connectError.tooManyConnections": "Zu viele offene Verbindungen aus deinem Netzwerk. Schließe einen anderen WebSpeak3-Tab oder Server-Tab und versuch es nochmal.",
+  "connectError.rateLimited": "Zu viele Verbindungsversuche. Warte bitte eine Minute.",
   "connectError.botCheck": "Bot-Prüfung fehlgeschlagen. Bitte lade die Seite neu und versuch es noch mal. Werbe- oder Skriptblocker können die Prüfung stören.",
   "dialog.close": "Schließen",
   "sounds.title": "Sounds",

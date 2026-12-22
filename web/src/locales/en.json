@@ -726,6 +726,8 @@
   "serverContext.disconnect": "Disconnect",
   "connectError.dismiss": "Dismiss",
   "connectError.gatewayFull": "The gateway is full right now. Try again in a few minutes – or host WebSpeak3 yourself: github.com/WebSpeak3/webspeak3",
+  "connectError.tooManyConnections": "Too many open connections from your network. Close another WebSpeak3 tab or server tab and try again.",
+  "connectError.rateLimited": "Too many connection attempts. Please wait a minute.",
   "connectError.botCheck": "Bot check failed. Please reload the page and try again. Ad or script blockers can get in the way of the check.",
   "dialog.close": "Close",
   "sounds.title": "Sounds",

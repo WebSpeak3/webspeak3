@@ -718,6 +718,8 @@
   "serverContext.disconnect": "قطع اتصال",
   "connectError.dismiss": "رد کردن",
   "connectError.gatewayFull": "گیت‌وی در حال حاضر پر است. چند دقیقه دیگر دوباره امتحان کنید – یا WebSpeak3 را خودتان میزبانی کنید: github.com/WebSpeak3/webspeak3",
+  "connectError.tooManyConnections": "اتصال‌های باز زیادی از شبکهٔ شما وجود دارد. یک تب دیگر WebSpeak3 یا تب سرور را ببندید و دوباره امتحان کنید.",
+  "connectError.rateLimited": "تلاش‌های اتصال بیش از حد است. لطفاً یک دقیقه صبر کنید.",
   "connectError.botCheck": "بررسی ضد ربات ناموفق بود. لطفاً صفحه را دوباره بارگذاری کنید و دوباره امتحان کنید. مسدودکننده‌های تبلیغات یا اسکریپت ممکن است مانع بررسی شوند.",
   "dialog.close": "بستن",
   "sounds.title": "صداها",
