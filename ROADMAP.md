@@ -16,6 +16,7 @@ This roadmap is intentionally outcome-focused. It does not promise fixed dates.
 - Favorites, identities, contacts, pokes, away state, and reconnect
 - File transfers, local session recording, sound packs, and administration tools
 - Design Store: browse, upload, rate, and download community-made themes
+- Plugins: sandboxed add-ons with their own store, see `docs/plugins.md`
 - Opt-in WASM AEC3 echo cancellation for speaker+mic setups
 - Responsive desktop and mobile interfaces in German, English, Czech, Simplified Chinese, Persian (Beta), and Russian (Beta)
 - Docker image and Compose-based self-hosting

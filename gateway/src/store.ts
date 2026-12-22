@@ -457,18 +457,19 @@ async function handleStoreModerate(req: IncomingMessage, res: ServerResponse, id
   res.end(JSON.stringify({ ok: true }));
 }
 
-// Minimal moderation page. The theme CSS is shown as text only (textContent),
-// never applied, so reviewing a hostile submission is harmless.
+// Minimal moderation page. Theme CSS and plugin code are shown as text only
+// (textContent), never applied or run, so reviewing a hostile submission is harmless.
 const ADMIN_PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Store moderation</title><style>
 body{font:14px system-ui;margin:0 auto;padding:1rem;max-width:60rem;background:#111;color:#eee}
 input,button{font:inherit;padding:.4rem .7rem}article{border:1px solid #444;border-radius:8px;padding:1rem;margin:1rem 0}
 pre{max-height:20rem;overflow:auto;background:#000;padding:.5rem;white-space:pre-wrap}img{max-width:100%}
 .ok{background:#2a6}.no{background:#a33}button{color:#fff;border:0;border-radius:4px;cursor:pointer}
-</style></head><body><h1>Design Store – pending themes</h1>
+</style></head><body><h1>Store – pending themes and plugins</h1>
 <p><input id="token" type="password" placeholder="STORE_ADMIN_TOKEN" size="40"> <button class="ok" id="load">Load</button></p>
 <div id="list"></div><script>
-const base = location.pathname.replace(/\/admin$/, "/themes");
+const base = location.pathname.replace(/\\/admin$/, "/themes");
+const pluginBase = location.pathname.replace(/\\/admin$/, "/plugins");
 const auth = () => ({ Authorization: "Bearer " + document.getElementById("token").value });
 async function load() {
   const list = document.getElementById("list");
@@ -476,20 +477,26 @@ async function load() {
   const res = await fetch(base + "/pending", { headers: auth() });
   if (!res.ok) { list.textContent = "Error " + res.status; return; }
   const themes = await res.json();
-  list.textContent = themes.length ? "" : "Nothing to review.";
-  for (const t of themes) {
+  const pluginRes = await fetch(pluginBase + "/pending", { headers: auth() });
+  const plugins = pluginRes.ok ? await pluginRes.json() : [];
+  list.textContent = themes.length + plugins.length ? "" : "Nothing to review.";
+  for (const t of [...themes, ...plugins.map((p) => ({ ...p, plugin: true }))]) {
     const el = document.createElement("article");
-    const h = document.createElement("h2"); h.textContent = t.name + " – " + t.author + " (" + t.baseTheme + ")"; el.append(h);
-    const d = document.createElement("p"); d.textContent = t.description + " · " + t.createdAt; el.append(d);
+    const h = document.createElement("h2");
+    h.textContent = t.plugin ? "Plugin: " + t.name + " v" + t.version + " – " + t.author : t.name + " – " + t.author + " (" + t.baseTheme + ")";
+    el.append(h);
+    const d = document.createElement("p");
+    d.textContent = (t.plugin ? "Permissions: " + (t.permissions.join(", ") || "none") + " · " : "") + t.description + " · " + t.createdAt;
+    el.append(d);
     if (t.hasScreenshot) {
       const img = document.createElement("img"); el.append(img);
       fetch(base + "/" + t.id + "/screenshot", { headers: auth() }).then(r => r.blob()).then(b => img.src = URL.createObjectURL(b));
     }
-    const pre = document.createElement("pre"); pre.textContent = t.css; el.append(pre);
+    const pre = document.createElement("pre"); pre.textContent = t.plugin ? t.code : t.css; el.append(pre);
     for (const [action, label, cls] of [["approve", "Approve", "ok"], ["reject", "Reject (delete)", "no"]]) {
       const b = document.createElement("button"); b.textContent = label; b.className = cls; b.style.marginRight = ".5rem";
       b.onclick = async () => {
-        const r = await fetch(base + "/" + t.id + "/" + action, { method: "POST", headers: auth() });
+        const r = await fetch((t.plugin ? pluginBase : base) + "/" + t.id + "/" + action, { method: "POST", headers: auth() });
         if (r.ok) el.remove(); else alert("Error " + r.status);
       };
       el.append(b);
