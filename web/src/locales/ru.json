@@ -820,6 +820,8 @@
   "chatSettings.notifyPrivate": "Личные",
   "chatSettings.desktopNotify": "Уведомления браузера о тычках и сообщениях, когда WebSpeak3 в фоне",
   "chatSettings.desktopNotifyDenied": "Браузер заблокировал уведомления. Их можно разрешить в настройках сайта (значок замка в адресной строке).",
+  "chatSettings.titleCounter": "Показывать число непрочитанных тычков и сообщений в заголовке вкладки",
+  "app.installApp": "Установить WebSpeak3 как приложение",
   "notify.poke": "{name} ткнул(а) вас",
   "whatsNew.title": "Новое:",
   "whatsNew.desktopNotify": "Уведомления о тычках и сообщениях, даже когда WebSpeak3 в фоне – включите в Настройки → Чат.",

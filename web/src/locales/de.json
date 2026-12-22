@@ -827,6 +827,8 @@
   "chatSettings.notifyPrivate": "Privat",
   "chatSettings.desktopNotify": "Browser-Benachrichtigung bei Anstupsen und Nachrichten, wenn WebSpeak3 im Hintergrund ist",
   "chatSettings.desktopNotifyDenied": "Der Browser hat Benachrichtigungen blockiert. Du kannst sie in den Website-Einstellungen (Schloss-Symbol in der Adressleiste) erlauben.",
+  "chatSettings.titleCounter": "Anzahl ungelesener Anstupser und Nachrichten im Tab-Titel anzeigen",
+  "app.installApp": "WebSpeak3 als App installieren",
   "notify.poke": "{name} hat dich angestupst",
   "whatsNew.title": "Neu:",
   "whatsNew.desktopNotify": "Benachrichtigungen bei Anstupsen und Nachrichten, auch wenn WebSpeak3 im Hintergrund ist – einschalten unter Optionen → Chat.",

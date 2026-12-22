@@ -819,6 +819,8 @@
   "chatSettings.notifyPrivate": "私聊",
   "chatSettings.desktopNotify": "WebSpeak3 在后台时，收到戳一下和消息显示浏览器通知",
   "chatSettings.desktopNotifyDenied": "浏览器已阻止通知。你可以在网站设置（地址栏中的锁形图标）中允许。",
+  "chatSettings.titleCounter": "在标签页标题中显示未读的戳一下和消息数量",
+  "app.installApp": "将 WebSpeak3 安装为应用",
   "notify.poke": "{name} 戳了你一下",
   "whatsNew.title": "新功能：",
   "whatsNew.desktopNotify": "即使 WebSpeak3 在后台，也能收到戳一下和消息的通知——在 选项 → 聊天 中开启。",

@@ -827,6 +827,8 @@
   "chatSettings.notifyPrivate": "Private",
   "chatSettings.desktopNotify": "Browser notification for pokes and messages while WebSpeak3 is in the background",
   "chatSettings.desktopNotifyDenied": "Your browser blocked notifications. You can allow them in the site settings (lock icon in the address bar).",
+  "chatSettings.titleCounter": "Show unread pokes and messages count in the tab title",
+  "app.installApp": "Install WebSpeak3 as an app",
   "notify.poke": "{name} poked you",
   "whatsNew.title": "New:",
   "whatsNew.desktopNotify": "Notifications for pokes and messages, even while WebSpeak3 is in the background – turn them on in Options → Chat.",

@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { identityUid } from "./identityUid";
 import { desktopNotify, desktopNotifySupported } from "./desktopNotify";
 import { WhatsNew } from "./whatsNew";
+import { useInstallPrompt } from "./installPrompt";
 import { SeasonalFrame, SeasonalToggle, currentSeasonalEvent, useSeasonalEnabled } from "./seasonal";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -6674,6 +6675,7 @@ function AnwendungPanel({
   const t = useT();
   const { langPref, setLangPref } = useLanguage();
   const [settings, setSettings] = useState(loadAppSettings);
+  const install = useInstallPrompt();
   const check = (key: keyof AppSettings) => (
     <label className="ts-options-checkbox">
       <input
@@ -6706,6 +6708,11 @@ function AnwendungPanel({
             {check("autoOpenChannelChat")}
             {check("mutedTalkingSound")}
             {check("neverShowPokeDialog")}
+            {install && (
+              <button type="button" onClick={install}>
+                {t("app.installApp")}
+              </button>
+            )}
           </fieldset>
           <fieldset className="ts-options-fieldset">
             <legend>{t("app.group.subscribe")}</legend>
@@ -7346,6 +7353,10 @@ function ChatPanel() {
               {t("chatSettings.desktopNotify")}
             </label>
           )}
+          <label className="ts-options-checkbox">
+            <input type="checkbox" checked={chat.titleCounter} onChange={(e) => set({ titleCounter: e.target.checked })} />
+            {t("chatSettings.titleCounter")}
+          </label>
         </fieldset>
       </div>
     </>
@@ -10408,7 +10419,7 @@ function AppInner() {
             setChatUnread((prev) => ({ ...prev, [tab]: true }));
           recordUrlsFromMessage(data.message, data.from);
           if (!fromSelf && (tab === "channel" ? settings.notifyChannel : settings.notifyServer))
-            void desktopNotify(settings.desktopNotify, `${data.from} (${t(tab === "channel" ? "chatSettings.notifyChannel" : "chatSettings.notifyServer")})`, data.message);
+            void desktopNotify(settings, `${data.from} (${t(tab === "channel" ? "chatSettings.notifyChannel" : "chatSettings.notifyServer")})`, data.message);
           void notify(fromSelf ? "CHAT_SENT_MESSAGE" : "CHAT_RECEIVED_MESSAGE");
           break;
         }
@@ -10447,7 +10458,7 @@ function AppInner() {
           if (settings.logPrivate)
             appendChatLog(connectHost, logKind, { from: data.partnerName, message: data.message, self: data.fromSelf });
           recordUrlsFromMessage(data.message, data.fromSelf ? connectNickname : data.partnerName);
-          if (!data.fromSelf && settings.notifyPrivate) void desktopNotify(settings.desktopNotify, data.partnerName, data.message);
+          if (!data.fromSelf && settings.notifyPrivate) void desktopNotify(settings, data.partnerName, data.message);
           void notify(data.fromSelf ? "CHAT_SENT_MESSAGE" : "CHAT_RECEIVED_MESSAGE");
           break;
         }
@@ -10526,7 +10537,7 @@ function AppInner() {
             setPokes((prev) => [...prev, { id, from: data.from, message: data.message }]);
             setTimeout(() => setPokes((prev) => prev.filter((p) => p.id !== id)), 10000);
           }
-          void desktopNotify(chatSettingsRef.current.desktopNotify, t("notify.poke", { name: data.from }), data.message ?? "");
+          void desktopNotify(chatSettingsRef.current, t("notify.poke", { name: data.from }), data.message ?? "");
           void notify("OTHER_RECEIVED_POKE", { clientName: data.from });
           break;
         }

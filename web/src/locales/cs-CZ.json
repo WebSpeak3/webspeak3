@@ -820,6 +820,8 @@
   "chatSettings.notifyPrivate": "Soukromé",
   "chatSettings.desktopNotify": "Upozornění prohlížeče na šťouchnutí a zprávy, když je WebSpeak3 na pozadí",
   "chatSettings.desktopNotifyDenied": "Prohlížeč upozornění zablokoval. Můžeš je povolit v nastavení webu (ikona zámku v adresním řádku).",
+  "chatSettings.titleCounter": "Zobrazit počet nepřečtených šťouchnutí a zpráv v názvu karty",
+  "app.installApp": "Nainstalovat WebSpeak3 jako aplikaci",
   "notify.poke": "{name} do tebe šťouchl/a",
   "whatsNew.title": "Novinka:",
   "whatsNew.desktopNotify": "Upozornění na šťouchnutí a zprávy, i když je WebSpeak3 na pozadí – zapneš je v Možnosti → Chat.",
