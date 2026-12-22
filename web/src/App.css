@@ -4242,6 +4242,12 @@ input.ts-identities-uid {
   cursor: pointer;
 }
 
+/* Sits above the update toast in case both show at once. */
+.ts-whats-new {
+  bottom: 4.5rem;
+  max-width: min(92vw, 640px);
+}
+
 .ts-update-toast-dismiss {
   background: transparent !important;
   color: #aaa !important;

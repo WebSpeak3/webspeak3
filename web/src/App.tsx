@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { identityUid } from "./identityUid";
 import { desktopNotify, desktopNotifySupported } from "./desktopNotify";
+import { WhatsNew } from "./whatsNew";
 import { SeasonalFrame, SeasonalToggle, currentSeasonalEvent, useSeasonalEnabled } from "./seasonal";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -14013,6 +14014,7 @@ function AppInner() {
       )}
 
       <UpdatePrompt />
+      <WhatsNew />
 
       {/* The feedback button sits above the donation pill where that one is
           shown, and takes its spot where it is not. */}
