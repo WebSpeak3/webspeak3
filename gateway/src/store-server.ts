@@ -6,6 +6,7 @@
 // and the reverse proxy routes /api/store/* here.
 import { createServer } from "node:http";
 import { handleStore } from "./store.js";
+import { handlePluginStore } from "./plugin-store.js";
 import { handlePing } from "./ping.js";
 import { handleNewsFeed } from "./news.js";
 
@@ -22,6 +23,16 @@ createServer((req, res) => {
   if (pathname === "/api/store/admin" || pathname === "/api/store/themes" || pathname.startsWith("/api/store/themes/")) {
     handleStore(req, res, pathname).catch((err) => {
       console.error("[store] Request failed:", err);
+      if (!res.headersSent) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "internal" }));
+      }
+    });
+    return;
+  }
+  if (pathname === "/api/store/plugins" || pathname.startsWith("/api/store/plugins/")) {
+    handlePluginStore(req, res, pathname).catch((err) => {
+      console.error("[store] Plugin request failed:", err);
       if (!res.headersSent) {
         res.writeHead(500, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "internal" }));

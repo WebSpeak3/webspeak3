@@ -5,7 +5,7 @@ import { useT } from "./i18n";
 // once. The client deploys on every push, independent of gateway releases,
 // so this follows the client's own features rather than release notes.
 // Add new entries at the end; the text lives in the locales as whatsNew.<id>.
-const ENTRIES = ["desktopNotify"];
+const ENTRIES = ["desktopNotify", "plugins"];
 const SEEN_KEY = "webspeak3:whats-new-seen";
 
 function unseen(): string[] {

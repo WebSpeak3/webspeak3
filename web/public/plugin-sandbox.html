@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- One per running plugin, loaded as <iframe sandbox="allow-scripts">: an
+     opaque origin with no access to the client's storage, and this CSP takes
+     the network away entirely. The plugin's code runs in a Worker started by
+     plugin-sandbox.js, which inherits the same policy. -->
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<style>
+  html { color-scheme: dark light; }
+  body { margin: 0; padding: 8px; font: 13px system-ui, sans-serif; background: var(--bg, transparent); color: var(--fg, inherit); }
+  button, input, textarea, select { font: inherit; color: inherit; background: rgba(127, 127, 127, 0.12); border: 1px solid rgba(127, 127, 127, 0.4); border-radius: 4px; }
+  textarea { width: 100%; box-sizing: border-box; }
+</style>
+<body>
+<script src="plugin-sandbox.js"></script>
+</body>

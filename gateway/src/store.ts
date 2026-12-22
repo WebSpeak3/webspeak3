@@ -22,7 +22,7 @@ const storeAllowedOrigin = () => process.env.STORE_ALLOWED_ORIGIN || "*";
 // the expected volume (community theme submissions) is small enough that
 // rewriting the whole file each time is simpler than a real DB - see the
 // "never add SQLite to the public gateway" note in mem:reference_webspeak3_private_sqlite_persistence.
-const STORE_DATA_FILE = process.env.STORE_DATA_FILE ?? path.resolve(process.cwd(), "store-themes.json");
+export const STORE_DATA_FILE = process.env.STORE_DATA_FILE ?? path.resolve(process.cwd(), "store-themes.json");
 const STORE_NAME_MAX_LENGTH = 60;
 const STORE_AUTHOR_MAX_LENGTH = 40;
 const STORE_DESCRIPTION_MAX_LENGTH = 300;
@@ -41,7 +41,7 @@ const STORE_BASE_THEMES = new Set(["standard", "nova", "pulse", "ide"]);
 // STORE_ADMIN_TOKEN may publish under - stops anyone else from impersonating
 // the maintainer in the author field. Everyone else's name is first-come,
 // unenforced, same as any other free-text field here.
-const storeReservedAuthors = () => new Set(
+export const storeReservedAuthors = () => new Set(
   (process.env.STORE_RESERVED_AUTHORS ?? "Möpchi,Moepchi")
     .split(",")
     .map((s) => s.trim().toLowerCase())
@@ -165,7 +165,7 @@ const isStoreRateLimited = createRateLimiter(STORE_RATE_LIMIT, STORE_RATE_WINDOW
 // counts twice, which is an acceptable ceiling for a beta feature.
 const storeRatingsSeen = new Set<string>();
 
-function setStoreCors(res: ServerResponse) {
+export function setStoreCors(res: ServerResponse) {
   res.setHeader("Access-Control-Allow-Origin", storeAllowedOrigin());
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");

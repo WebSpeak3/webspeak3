@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
 import { Ts3Connection, type ServerType, type Ts3ConnectOptions } from "./ts3/connection.js";
 import { handleStore } from "./store.js";
+import { handlePluginStore } from "./plugin-store.js";
 import { handleNewsConfig } from "./news.js";
 import { handleAdmin, setConnectionCounter } from "./admin.js";
 import { logFeedback, logConnectionEvent } from "./activity-log.js";
@@ -523,9 +524,12 @@ const requestHandler = (req: IncomingMessage, res: ServerResponse) => {
       if (
         requestUrl.pathname === "/api/store/admin" ||
         requestUrl.pathname === "/api/store/themes" ||
-        requestUrl.pathname.startsWith("/api/store/themes/")
+        requestUrl.pathname.startsWith("/api/store/themes/") ||
+        requestUrl.pathname === "/api/store/plugins" ||
+        requestUrl.pathname.startsWith("/api/store/plugins/")
       ) {
-        await handleStore(req, res, requestUrl.pathname).catch((err) => {
+        const handler = requestUrl.pathname.startsWith("/api/store/plugins") ? handlePluginStore : handleStore;
+        await handler(req, res, requestUrl.pathname).catch((err) => {
           console.error("[store] Request failed:", err);
           if (!res.headersSent) {
             res.writeHead(500, { "Content-Type": "application/json" });

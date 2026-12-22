@@ -6001,3 +6001,62 @@ input.ts-identities-uid {
   transform: translate(-50%, -50%);
   z-index: 10000;
 }
+
+/* Plugins (plugins.tsx): hidden sandbox frames, floating panel when opened. */
+.ts-plugin-host {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 550;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.ts-plugin-panel {
+  pointer-events: auto;
+  width: min(320px, 90vw);
+  background: var(--panel-bg, #23262e);
+  color: #eee;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+/* display:none keeps the frame (and the plugin) running. */
+.ts-plugin-panel-hidden {
+  display: none;
+}
+.ts-plugin-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 0.6rem;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.ts-plugin-panel-header button {
+  background: transparent;
+  border: none;
+  color: #aaa;
+  cursor: pointer;
+}
+.ts-plugin-panel iframe {
+  display: block;
+  width: 100%;
+  height: 320px;
+  border: 0;
+}
+.ts-plugin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+.ts-plugin-error {
+  color: #e66;
+}
+.ts-plugin-toast {
+  bottom: 8rem;
+}

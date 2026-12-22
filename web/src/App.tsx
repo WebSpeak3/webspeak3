@@ -14,6 +14,7 @@ import { identityUid } from "./identityUid";
 import { desktopNotify, desktopNotifySupported } from "./desktopNotify";
 import { WhatsNew } from "./whatsNew";
 import { useInstallPrompt } from "./installPrompt";
+import { ExtensionsPanel, PluginHost, emitPluginEvent, setPluginActions, setPluginSelf } from "./plugins";
 import { SeasonalFrame, SeasonalToggle, currentSeasonalEvent, useSeasonalEnabled } from "./seasonal";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -320,6 +321,7 @@ const STORE_URL = import.meta.env.DEV
   : DEMO_MODE
     ? `${window.location.protocol}//${window.location.host}/api/store/themes`
     : import.meta.env.VITE_STORE_URL || "https://gateway.webspeak3.de/api/store/themes";
+const PLUGIN_STORE_URL = STORE_URL.replace(/\/themes$/, "/plugins");
 
 // Ko-fi page of the project (.github/FUNDING.yml). Unlike the feedback button
 // below this is not limited to the maintainer's own instance: it ships in
@@ -8801,14 +8803,11 @@ function OptionsDialog({
               <SecurityPanel onOpenIdentities={onOpenIdentities} onClearCache={onClearCache} />
             ) : active.id === "konto" ? (
               <KontoPanel />
+            ) : active.id === "erweiterungen" ? (
+              <ExtensionsPanel storeUrl={PLUGIN_STORE_URL} adminTokenKey={STORE_ADMIN_TOKEN_KEY} />
             ) : active.id === "meldungen" ? (
               <MeldungenPanel onOpenFavorites={onOpenFavorites} onApplyPackToFavorites={onApplyPackToFavorites} />
-            ) : (
-              <>
-                <h3>{t(`options.section.${active.id}`)}</h3>
-                <p className="ts-options-placeholder">{t("options.notImplemented")}</p>
-              </>
-            )}
+            ) : null}
           </div>
         </div>
         <div className="ts-dialog-buttons">
@@ -9625,6 +9624,31 @@ function AppInner() {
   }, [clients, nickname, ownClientId]);
 
   useEffect(() => {
+    setPluginSelf({ nickname: connected ? (ownNameRef.current ?? nickname) : "", server: connected ? host : "" });
+  }, [connected, host, nickname, clients]);
+
+  // Plugins always act on the active connection.
+  useEffect(() => {
+    setPluginActions({
+      sendChat: (target, message) => {
+        const socket = socketRef.current;
+        if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+        socket.send(
+          JSON.stringify(
+            target === "channel"
+              ? { type: "sendChatMessage", message }
+              : target === "server"
+                ? { type: "sendServerMessage", message }
+                : { type: "sendPrivateMessage", clientId: target, message }
+          )
+        );
+        return true;
+      },
+    });
+    return () => setPluginActions(null);
+  }, []);
+
+  useEffect(() => {
     if (micCaptureRef.current) micCaptureRef.current.threshold = vadThreshold;
   }, [vadThreshold]);
 
@@ -10418,6 +10442,7 @@ function AppInner() {
           if (!fromSelf && activeTabRef.current !== tab && (tab === "channel" ? settings.notifyChannel : settings.notifyServer))
             setChatUnread((prev) => ({ ...prev, [tab]: true }));
           recordUrlsFromMessage(data.message, data.from);
+          emitPluginEvent("chat", { target: tab, from: data.from, message: data.message, self: fromSelf });
           if (!fromSelf && (tab === "channel" ? settings.notifyChannel : settings.notifyServer))
             void desktopNotify(settings, `${data.from} (${t(tab === "channel" ? "chatSettings.notifyChannel" : "chatSettings.notifyServer")})`, data.message);
           void notify(fromSelf ? "CHAT_SENT_MESSAGE" : "CHAT_RECEIVED_MESSAGE");
@@ -10458,6 +10483,14 @@ function AppInner() {
           if (settings.logPrivate)
             appendChatLog(connectHost, logKind, { from: data.partnerName, message: data.message, self: data.fromSelf });
           recordUrlsFromMessage(data.message, data.fromSelf ? connectNickname : data.partnerName);
+          emitPluginEvent("chat", {
+            target: "private",
+            clientId: data.partnerId,
+            partner: data.partnerName,
+            from: data.fromSelf ? (ownNameRef.current ?? connectNickname) : data.partnerName,
+            message: data.message,
+            self: Boolean(data.fromSelf),
+          });
           if (!data.fromSelf && settings.notifyPrivate) void desktopNotify(settings, data.partnerName, data.message);
           void notify(data.fromSelf ? "CHAT_SENT_MESSAGE" : "CHAT_RECEIVED_MESSAGE");
           break;
@@ -10537,6 +10570,7 @@ function AppInner() {
             setPokes((prev) => [...prev, { id, from: data.from, message: data.message }]);
             setTimeout(() => setPokes((prev) => prev.filter((p) => p.id !== id)), 10000);
           }
+          emitPluginEvent("poke", { from: data.from, message: data.message ?? "" });
           void desktopNotify(chatSettingsRef.current, t("notify.poke", { name: data.from }), data.message ?? "");
           void notify("OTHER_RECEIVED_POKE", { clientName: data.from });
           break;
@@ -14026,6 +14060,7 @@ function AppInner() {
 
       <UpdatePrompt />
       <WhatsNew />
+      <PluginHost />
 
       {/* The feedback button sits above the donation pill where that one is
           shown, and takes its spot where it is not. */}
