@@ -6060,3 +6060,5 @@ input.ts-identities-uid {
 .ts-plugin-toast {
   bottom: 8rem;
 }
+.ts-plugin-confirm { border-left: 3px solid #d9a400; padding-left: 0.6rem; }
+.ts-plugin-confirm p { white-space: pre-line; }

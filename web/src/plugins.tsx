@@ -297,27 +297,57 @@ export function PluginHost() {
 
 const DOCS_URL = "https://github.com/WebSpeak3/webspeak3/blob/main/docs/plugins.md";
 
-function useConfirmInstall() {
+// Confirmations are shown inline, not with window.confirm: a browser that
+// was told to block this page's dialogs answers "no" without showing anything.
+type Ask = { key: string; lines: string[]; yes: string; run: () => void };
+
+function ConfirmBox({ ask, onDone }: { ask: Ask; onDone: () => void }) {
   const t = useT();
-  return (meta: PluginMeta, unreviewed: boolean) =>
-    window.confirm(
-      [
-        t("plugins.confirm", { name: meta.name }),
-        meta.permissions.length
-          ? meta.permissions.map((p) => `• ${t(`plugins.perm.${p}`)}`).join("\n")
-          : `• ${t("plugins.perm.none")}`,
-        ...(unreviewed ? [t("plugins.unreviewedWarning")] : []),
-      ].join("\n\n")
-    );
+  return (
+    <div className="ts-plugin-confirm" role="alertdialog">
+      {ask.lines.map((line, i) => (
+        <p key={i} className="ts-options-hint">
+          {line}
+        </p>
+      ))}
+      <div className="ts-plugin-actions">
+        <button
+          type="button"
+          onClick={() => {
+            onDone();
+            ask.run();
+          }}
+        >
+          {ask.yes}
+        </button>
+        <button type="button" onClick={onDone}>
+          {t("options.cancel")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function useInstallLines() {
+  const t = useT();
+  return (meta: PluginMeta, unreviewed: boolean) => [
+    t("plugins.confirm", { name: meta.name }),
+    meta.permissions.length
+      ? meta.permissions.map((p) => `• ${t(`plugins.perm.${p}`)}`).join("\n")
+      : `• ${t("plugins.perm.none")}`,
+    ...(unreviewed ? [t("plugins.unreviewedWarning")] : []),
+  ];
 }
 
 export function ExtensionsPanel({ storeUrl, adminTokenKey }: { storeUrl: string; adminTokenKey: string }) {
   const t = useT();
   const list = usePlugins();
   const pluginErrors = usePluginErrors();
-  const confirmInstall = useConfirmInstall();
+  const installLines = useInstallLines();
   const fileRef = useRef<HTMLInputElement>(null);
   const [store, setStore] = useState(false);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (store) return <PluginStorePanel storeUrl={storeUrl} adminTokenKey={adminTokenKey} onClose={() => setStore(false)} />;
 
@@ -325,8 +355,8 @@ export function ExtensionsPanel({ storeUrl, adminTokenKey }: { storeUrl: string;
     if (!file) return;
     const code = await file.text();
     const meta = parsePluginHeader(code);
-    if (!meta) window.alert(t("plugins.invalid"));
-    else if (confirmInstall(meta, true)) installPlugin(code);
+    setNotice(meta ? null : t("plugins.invalid"));
+    if (meta) setAsk({ key: "file", lines: installLines(meta, true), yes: t("design.store.install"), run: () => installPlugin(code) });
   };
 
   return (
@@ -354,6 +384,8 @@ export function ExtensionsPanel({ storeUrl, adminTokenKey }: { storeUrl: string;
           }}
         />
       </div>
+      {notice && <p className="ts-options-hint ts-plugin-error">{notice}</p>}
+      {ask?.key === "file" && <ConfirmBox ask={ask} onDone={() => setAsk(null)} />}
       {list.length === 0 && <p className="ts-options-placeholder">{t("plugins.none")}</p>}
       {list.map((p) => (
         <fieldset key={p.id} className="ts-options-fieldset">
@@ -375,6 +407,9 @@ export function ExtensionsPanel({ storeUrl, adminTokenKey }: { storeUrl: string;
             <input type="checkbox" checked={p.enabled} onChange={(e) => updatePlugin(p.id, { enabled: e.target.checked })} />
             {t("plugins.enabled")}
           </label>
+          {ask?.key === p.id ? (
+            <ConfirmBox ask={ask} onDone={() => setAsk(null)} />
+          ) : (
           <div className="ts-plugin-actions">
             {p.enabled && p.permissions.includes("panel") && (
               <button type="button" onClick={() => updatePlugin(p.id, { panelOpen: true })}>
@@ -383,11 +418,19 @@ export function ExtensionsPanel({ storeUrl, adminTokenKey }: { storeUrl: string;
             )}
             <button
               type="button"
-              onClick={() => window.confirm(t("plugins.removeConfirm", { name: p.name })) && removePlugin(p.id)}
+              onClick={() =>
+                setAsk({
+                  key: p.id,
+                  lines: [t("plugins.removeConfirm", { name: p.name })],
+                  yes: t("plugins.remove"),
+                  run: () => removePlugin(p.id),
+                })
+              }
             >
               {t("plugins.remove")}
             </button>
           </div>
+          )}
         </fieldset>
       ))}
     </>
@@ -402,7 +445,9 @@ interface StorePluginSummary extends PluginMeta {
 function PluginStorePanel({ storeUrl, adminTokenKey, onClose }: { storeUrl: string; adminTokenKey: string; onClose: () => void }) {
   const t = useT();
   const installed = usePlugins();
-  const confirmInstall = useConfirmInstall();
+  const installLines = useInstallLines();
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [installError, setInstallError] = useState<string | null>(null);
   const [items, setItems] = useState<StorePluginSummary[] | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [rated, setRated] = useState<Set<string>>(new Set());
@@ -422,13 +467,13 @@ function PluginStorePanel({ storeUrl, adminTokenKey, onClose }: { storeUrl: stri
   }, []);
 
   const install = async (item: StorePluginSummary) => {
-    if (!confirmInstall(item, false)) return;
+    setInstallError(null);
     try {
       const res = await fetch(`${storeUrl}/${item.id}`);
       const body = res.ok ? await res.json() : null;
       if (typeof body?.code !== "string" || !installPlugin(body.code, item.id)) throw new Error();
     } catch {
-      window.alert(t("plugins.invalid"));
+      setInstallError(item.id);
     }
   };
 
@@ -521,15 +566,31 @@ function PluginStorePanel({ storeUrl, adminTokenKey, onClose }: { storeUrl: stri
                       : t("design.store.rating.none")}
                   </span>
                 </div>
-                <div className="ts-plugin-actions">
-                  <button type="button" onClick={() => void install(item)} disabled={have?.version === item.version}>
-                    {have?.version === item.version
-                      ? t("design.store.installed")
-                      : have
-                        ? t("plugins.store.update")
-                        : t("design.store.install")}
-                  </button>
-                </div>
+                {installError === item.id && <p className="ts-options-hint ts-plugin-error">{t("plugins.invalid")}</p>}
+                {ask?.key === item.id ? (
+                  <ConfirmBox ask={ask} onDone={() => setAsk(null)} />
+                ) : (
+                  <div className="ts-plugin-actions">
+                    <button
+                      type="button"
+                      disabled={have?.version === item.version}
+                      onClick={() =>
+                        setAsk({
+                          key: item.id,
+                          lines: installLines(item, false),
+                          yes: have ? t("plugins.store.update") : t("design.store.install"),
+                          run: () => void install(item),
+                        })
+                      }
+                    >
+                      {have?.version === item.version
+                        ? t("design.store.installed")
+                        : have
+                          ? t("plugins.store.update")
+                          : t("design.store.install")}
+                    </button>
+                  </div>
+                )}
               </fieldset>
             );
           })}
