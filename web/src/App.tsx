@@ -14,7 +14,7 @@ import { identityUid } from "./identityUid";
 import { desktopNotify, desktopNotifySupported } from "./desktopNotify";
 import { WhatsNew } from "./whatsNew";
 import { useInstallPrompt } from "./installPrompt";
-import { ExtensionsPanel, PluginHost, PluginToolbarButtons, emitPluginEvent, setPluginActions, setPluginSelf } from "./plugins";
+import { ExtensionsPanel, PluginHost, PluginToolbarButtons, PluginUpdateNotice, emitPluginEvent, setPluginActions, setPluginSelf } from "./plugins";
 import { SeasonalFrame, SeasonalToggle, currentSeasonalEvent, useSeasonalEnabled } from "./seasonal";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -14062,6 +14062,13 @@ function AppInner() {
       <UpdatePrompt />
       <WhatsNew />
       <PluginHost />
+      <PluginUpdateNotice
+        storeUrl={PLUGIN_STORE_URL}
+        onOpen={() => {
+          setOptionsSection("erweiterungen");
+          setOptionsDialogOpen(true);
+        }}
+      />
 
       {/* The feedback button sits above the donation pill where that one is
           shown, and takes its spot where it is not. */}

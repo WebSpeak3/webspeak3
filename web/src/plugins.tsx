@@ -85,6 +85,10 @@ function setError(id: string, message: string | null) {
   notify();
 }
 
+// Installed plugin id -> newer store entry. The store keeps one approved
+// version per name+author, so any other version there counts as an update.
+let updates: Record<string, { storeId: string; version: string; permissions: PluginPermission[] }> = {};
+
 /** Installs or, for the same store entry / same name+author, updates in place. */
 export function installPlugin(code: string, storeId?: string): boolean {
   const meta = parsePluginHeader(code);
@@ -94,6 +98,10 @@ export function installPlugin(code: string, storeId?: string): boolean {
   );
   const plugin: InstalledPlugin = { ...meta, code, storeId, id: existing?.id ?? crypto.randomUUID(), enabled: true };
   setError(plugin.id, null);
+  if (updates[plugin.id]) {
+    const { [plugin.id]: _, ...rest } = updates;
+    updates = rest;
+  }
   setPlugins(existing ? plugins.map((p) => (p.id === existing.id ? plugin : p)) : [...plugins, plugin]);
   return true;
 }
@@ -136,6 +144,82 @@ function removePlugin(id: string) {
   localStorage.removeItem(dataKey(id));
   setError(id, null);
   setPlugins(plugins.filter((p) => p.id !== id));
+}
+
+// --- Store updates ----------------------------------------------------------
+
+const useUpdates = () => useSyncExternalStore(subscribe, () => updates);
+const UPDATES_SEEN_KEY = "webspeak3:plugin-updates-seen";
+const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
+
+async function checkUpdates(storeUrl: string) {
+  if (!plugins.length) return;
+  const res = await fetch(storeUrl).catch(() => null);
+  const list = res?.ok ? ((await res.json().catch(() => null)) as { id: string; name: string; author: string; version: string; permissions: PluginPermission[] }[] | null) : null;
+  if (!Array.isArray(list)) return;
+  const next: typeof updates = {};
+  for (const p of plugins) {
+    const entry = list.find((e) => e.id === p.storeId || (e.name === p.name && e.author === p.author));
+    if (entry && entry.version !== p.version) next[p.id] = { storeId: entry.id, version: entry.version, permissions: entry.permissions };
+  }
+  updates = next;
+  notify();
+}
+
+async function installFromStore(storeUrl: string, storeId: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${storeUrl}/${storeId}`);
+    const body = res.ok ? await res.json() : null;
+    return typeof body?.code === "string" && installPlugin(body.code, storeId);
+  } catch {
+    return false;
+  }
+}
+
+/** Once per new version: "Plugin updates available" with a button into Options. */
+export function PluginUpdateNotice({ storeUrl, onOpen }: { storeUrl: string; onOpen: () => void }) {
+  const t = useT();
+  const current = useUpdates();
+  const installed = usePlugins();
+  const [seen, setSeen] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(UPDATES_SEEN_KEY) ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    void checkUpdates(storeUrl);
+    const timer = setInterval(() => void checkUpdates(storeUrl), UPDATE_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [storeUrl]);
+  const fresh = Object.entries(current).filter(([, u]) => !seen.includes(`${u.storeId}:${u.version}`));
+  if (!fresh.length) return null;
+  const dismiss = () => {
+    const next = [...seen, ...fresh.map(([, u]) => `${u.storeId}:${u.version}`)].slice(-50);
+    localStorage.setItem(UPDATES_SEEN_KEY, JSON.stringify(next));
+    setSeen(next);
+  };
+  const names = fresh.map(([id, u]) => `${installed.find((p) => p.id === id)?.name ?? "?"} v${u.version}`).join(", ");
+  return (
+    <div className="ts-update-toast ts-plugin-update-toast" role="status">
+      <span>
+        <strong>🧩 {t("plugins.updates.title")}</strong> {names}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          dismiss();
+          onOpen();
+        }}
+      >
+        {t("plugins.updates.show")}
+      </button>
+      <button type="button" className="ts-update-toast-dismiss" onClick={dismiss}>
+        ✕
+      </button>
+    </div>
+  );
 }
 
 // --- Bridge to the active connection (set by App) ---------------------------
@@ -344,6 +428,7 @@ export function ExtensionsPanel({ storeUrl, adminTokenKey }: { storeUrl: string;
   const list = usePlugins();
   const pluginErrors = usePluginErrors();
   const installLines = useInstallLines();
+  const available = useUpdates();
   const fileRef = useRef<HTMLInputElement>(null);
   const [store, setStore] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -411,6 +496,23 @@ export function ExtensionsPanel({ storeUrl, adminTokenKey }: { storeUrl: string;
             <ConfirmBox ask={ask} onDone={() => setAsk(null)} />
           ) : (
           <div className="ts-plugin-actions">
+            {available[p.id] && (
+              <button
+                type="button"
+                onClick={() => {
+                  const u = available[p.id];
+                  setAsk({
+                    key: p.id,
+                    lines: installLines({ ...p, permissions: u.permissions }, false),
+                    yes: t("plugins.store.update"),
+                    run: () =>
+                      void installFromStore(storeUrl, u.storeId).then((ok) => setNotice(ok ? null : t("plugins.invalid"))),
+                  });
+                }}
+              >
+                {t("plugins.updateTo", { version: available[p.id].version })}
+              </button>
+            )}
             {p.enabled && p.permissions.includes("panel") && (
               <button type="button" onClick={() => updatePlugin(p.id, { panelOpen: true })}>
                 {t("plugins.openPanel")}
@@ -468,13 +570,7 @@ function PluginStorePanel({ storeUrl, adminTokenKey, onClose }: { storeUrl: stri
 
   const install = async (item: StorePluginSummary) => {
     setInstallError(null);
-    try {
-      const res = await fetch(`${storeUrl}/${item.id}`);
-      const body = res.ok ? await res.json() : null;
-      if (typeof body?.code !== "string" || !installPlugin(body.code, item.id)) throw new Error();
-    } catch {
-      setInstallError(item.id);
-    }
+    if (!(await installFromStore(storeUrl, item.id))) setInstallError(item.id);
   };
 
   const rate = async (id: string, stars: number) => {
