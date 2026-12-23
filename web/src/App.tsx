@@ -14,7 +14,7 @@ import { identityUid } from "./identityUid";
 import { desktopNotify, desktopNotifySupported } from "./desktopNotify";
 import { WhatsNew } from "./whatsNew";
 import { useInstallPrompt } from "./installPrompt";
-import { ExtensionsPanel, PluginHost, emitPluginEvent, setPluginActions, setPluginSelf } from "./plugins";
+import { ExtensionsPanel, PluginHost, PluginToolbarButtons, emitPluginEvent, setPluginActions, setPluginSelf } from "./plugins";
 import { SeasonalFrame, SeasonalToggle, currentSeasonalEvent, useSeasonalEnabled } from "./seasonal";
 import qrcode from "qrcode-generator";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -13999,6 +13999,7 @@ function AppInner() {
               🔴
             </button>
           )}
+          <PluginToolbarButtons />
           <span className="ts-toolbar-sep" />
           <button
             className="ts-icon-button"

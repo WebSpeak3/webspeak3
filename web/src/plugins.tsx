@@ -98,6 +98,36 @@ export function installPlugin(code: string, storeId?: string): boolean {
   return true;
 }
 
+// Toolbar buttons added with ws3.button(), by plugin id.
+type PluginButton = { pluginId: string; icon: string; title: string };
+let buttons: PluginButton[] = [];
+function setButton(pluginId: string, button: { icon: string; title: string } | null) {
+  buttons = buttons.filter((b) => b.pluginId !== pluginId);
+  if (button) buttons = [...buttons, { pluginId, icon: [...button.icon].slice(0, 2).join(""), title: button.title.slice(0, 60) }];
+  notify();
+}
+
+/** Buttons plugins put into the main toolbar (ws3.button, needs "panel"). */
+export function PluginToolbarButtons() {
+  const list = useSyncExternalStore(subscribe, () => buttons);
+  const names = usePlugins();
+  return list.map((b) => {
+    const title = b.title || names.find((p) => p.id === b.pluginId)?.name || "";
+    return (
+      <button
+        key={b.pluginId}
+        type="button"
+        className="ts-icon-button"
+        title={title}
+        aria-label={title}
+        onClick={() => ports.get(b.pluginId)?.port.postMessage({ type: "event", name: "button", data: {} })}
+      >
+        {b.icon}
+      </button>
+    );
+  });
+}
+
 export function updatePlugin(id: string, patch: Partial<Pick<InstalledPlugin, "enabled" | "panelOpen">>) {
   setPlugins(plugins.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 }
@@ -147,7 +177,10 @@ function PluginFrame({ plugin, onToast }: { plugin: InstalledPlugin; onToast: (n
   // mount/unmount/mount in dev doesn't orphan the port.
   useEffect(() => {
     if (entryRef.current) ports.set(plugin.id, entryRef.current);
-    return () => void ports.delete(plugin.id);
+    return () => {
+      ports.delete(plugin.id);
+      setButton(plugin.id, null);
+    };
   }, [plugin.id]);
 
   const onLoad = () => {
@@ -176,6 +209,12 @@ function PluginFrame({ plugin, onToast }: { plugin: InstalledPlugin; onToast: (n
         else setError(plugin.id, t("plugins.storageFull"));
       } else if (m.type === "panel" && permissions.includes("panel")) {
         setHasPanel(true);
+      } else if (m.type === "showPanel" && permissions.includes("panel")) {
+        const current = plugins.find((p) => p.id === plugin.id)?.panelOpen ?? false;
+        updatePlugin(plugin.id, { panelOpen: typeof m.open === "boolean" ? m.open : !current });
+      } else if (m.type === "button" && permissions.includes("panel")) {
+        const b = m.button as { icon?: unknown; title?: unknown } | null;
+        setButton(plugin.id, b ? { icon: String(b.icon ?? "🧩"), title: String(b.title ?? "") } : null);
       } else if (m.type === "error") {
         setError(plugin.id, String(m.message ?? "").slice(0, 300));
       }

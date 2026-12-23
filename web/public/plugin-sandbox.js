@@ -19,6 +19,10 @@ const ws3 = (() => {
     sendChat(target, message) { send({ type: "sendChat", target, message: String(message) }); },
     notify(text) { send({ type: "notify", text: String(text) }); },
     panel(html) { send({ type: "panel", html: String(html) }); },
+    // Shows (true), hides (false) or toggles (no argument) the panel window.
+    showPanel(open) { send({ type: "showPanel", open: open === undefined ? null : !!open }); },
+    // A button in the main toolbar; clicks arrive as ws3.on("button"). null removes it.
+    button(opts) { send({ type: "button", button: opts ? { icon: String(opts.icon || "🧩"), title: String(opts.title || "") } : null }); },
     storage: {
       get(key) { return data[key]; },
       set(key, value) { data[key] = value; send({ type: "storage", data }); },

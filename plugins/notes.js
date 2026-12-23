@@ -1,8 +1,8 @@
 // ==WebSpeak3Plugin==
 // @name        Notizzettel / Notes
-// @version     1.0
+// @version     1.1
 // @author      Möpchi
-// @description A small notepad window, one note per server. Saved in your browser only.
+// @description A small notepad window, one note per server, opened with the 📝 button in the toolbar. Saved in your browser only.
 // @permissions panel
 // ==/WebSpeak3Plugin==
 
@@ -25,7 +25,13 @@ ws3.on("panel", ({ type, name, value }) => {
 ws3.on("self", (self) => {
   if (self.server === server) return;
   server = self.server;
-  render();
+  ws3.button({ icon: "📝", title: "Notizen / Notes" });
+ws3.on("button", () => ws3.showPanel());
+
+render();
 });
+
+ws3.button({ icon: "📝", title: "Notizen / Notes" });
+ws3.on("button", () => ws3.showPanel());
 
 render();

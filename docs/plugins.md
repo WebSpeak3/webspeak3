@@ -23,7 +23,7 @@ Every plugin starts with this block:
 | `chat.read` | receive `chat` and `poke` events |
 | `chat.send` | `ws3.sendChat()` (max. 5 messages per 10 s, 1024 characters each) |
 | `notify`    | `ws3.notify()`: a small notice, or a system notification while the tab is in the background |
-| `panel`     | `ws3.panel()`: a small window of its own |
+| `panel`     | `ws3.panel()`: a small window of its own, plus a toolbar button with `ws3.button()` |
 
 ## Where it runs
 
@@ -62,7 +62,15 @@ ws3.on("panel", ({ type, name, value }) => {
 });
 ```
 
-Users open the window from the plugin's entry in Options → Addons.
+Users open the window from the plugin's entry in Options → Addons, or the plugin opens it itself:
+
+```js
+ws3.showPanel()       // toggle; showPanel(true) / showPanel(false) to open or close
+ws3.button({ icon: "📝", title: "Notes" }) // a button in the main toolbar, null removes it
+ws3.on("button", () => ws3.showPanel())
+```
+
+Both need the `panel` permission. One button per plugin; the icon is an emoji (max. 2 characters).
 
 ## Good manners
 
