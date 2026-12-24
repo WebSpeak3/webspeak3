@@ -1,15 +1,12 @@
 name: Safari WebSpeak3 client check
 
+# Not on every push: hosted macOS runners are often out of capacity, and a
+# job that never gets a runner is reported as failed (and mailed) after
+# 15 minutes. Releases, the weekly run and manual runs are enough.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "web/src/**"
-      - "web/index.html"
-      - "web/public/**"
-      - ".github/workflows/safari-check.yml"
-      - "tests/safari_smoke.py"
+  release:
+    types: [published]
   schedule:
     - cron: "17 5 * * 1"
 
