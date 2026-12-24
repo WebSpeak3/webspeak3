@@ -855,6 +855,8 @@
   "plugins.updateTo": "Обновить до v{version}",
   "plugins.updates.title": "Обновления плагинов:",
   "plugins.updates.show": "Показать",
+  "design.store.updates.title": "Обновления тем:",
+  "design.store.updates.apply": "Обновить",
   "plugins.store.publishTitle": "Отправить плагин",
   "plugins.store.publishHint": "Загрузите свой .js-файл. Название, версия, описание и права указываются в заголовке файла. Каждый плагин проверяется перед публикацией.",
   "plugins.store.publish.file": "Файл плагина (.js)",

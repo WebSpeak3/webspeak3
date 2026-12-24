@@ -854,6 +854,8 @@
   "plugins.updateTo": "更新到 v{version}",
   "plugins.updates.title": "插件更新：",
   "plugins.updates.show": "查看",
+  "design.store.updates.title": "主题更新：",
+  "design.store.updates.apply": "更新",
   "plugins.store.publishTitle": "提交插件",
   "plugins.store.publishHint": "上传你的 .js 文件。名称、版本、描述和权限写在文件头部。每个插件在上架前都会经过审核。",
   "plugins.store.publish.file": "插件文件（.js）",

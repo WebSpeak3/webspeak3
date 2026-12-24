@@ -6063,3 +6063,4 @@ input.ts-identities-uid {
 .ts-plugin-confirm { border-left: 3px solid #d9a400; padding-left: 0.6rem; }
 .ts-plugin-confirm p { white-space: pre-line; }
 .ts-plugin-update-toast { bottom: 11.5rem; }
+.ts-theme-update-toast { bottom: 15rem; }

@@ -855,6 +855,8 @@
   "plugins.updateTo": "Aktualizovat na v{version}",
   "plugins.updates.title": "Aktualizace doplňků:",
   "plugins.updates.show": "Zobrazit",
+  "design.store.updates.title": "Aktualizace motivů:",
+  "design.store.updates.apply": "Aktualizovat",
   "plugins.store.publishTitle": "Odeslat plugin",
   "plugins.store.publishHint": "Nahraj svůj soubor .js. Název, verze, popis a oprávnění jsou v hlavičce souboru. Každý plugin je před zveřejněním zkontrolován.",
   "plugins.store.publish.file": "Soubor pluginu (.js)",

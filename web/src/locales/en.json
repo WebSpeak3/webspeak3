@@ -862,6 +862,8 @@
   "plugins.updateTo": "Update to v{version}",
   "plugins.updates.title": "Plugin updates:",
   "plugins.updates.show": "Show",
+  "design.store.updates.title": "Theme updates:",
+  "design.store.updates.apply": "Update",
   "plugins.store.publishTitle": "Submit a plugin",
   "plugins.store.publishHint": "Upload your .js file. Name, version, description and permissions go in the file's header. Every plugin is reviewed before it goes live.",
   "plugins.store.publish.file": "Plugin file (.js)",

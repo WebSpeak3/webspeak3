@@ -71,6 +71,31 @@ interface StoreTheme {
   // holding STORE_ADMIN_TOKEN approves them (GET /api/store/admin); rejected
   // ones are deleted outright. "rejected" only survives in old data files.
   status: "approved" | "pending" | "rejected";
+  // Set when a theme was replaced by an approved update - installed copies
+  // compare it (or createdAt) to spot that they're out of date.
+  updatedAt?: string;
+  // A pending submission with the same name+author as an approved theme is an
+  // update of it: approving it overwrites that theme in place, keeping its id.
+  replaces?: string;
+}
+
+function themeVersion(t: StoreTheme): string {
+  return t.updatedAt ?? t.createdAt;
+}
+
+// Folds an approved update into the theme it replaces. Returns false when the
+// original is gone, so the caller can publish the update as a theme of its own.
+function applyThemeUpdate(themes: StoreTheme[], update: StoreTheme): boolean {
+  const target = themes.find((t) => t.id === update.replaces && t.status === "approved");
+  if (!target) return false;
+  target.name = update.name;
+  target.baseTheme = update.baseTheme;
+  target.css = update.css;
+  target.description = update.description;
+  if (update.screenshot) target.screenshot = update.screenshot;
+  target.updatedAt = new Date().toISOString();
+  themes.splice(themes.indexOf(update), 1);
+  return true;
 }
 
 // Undo what a plain pattern check would miss: comments splitting a keyword
@@ -191,6 +216,7 @@ async function handleStoreList(res: ServerResponse) {
       hasScreenshot: Boolean(t.screenshot),
       rating: storeRating(t),
       createdAt: t.createdAt,
+      version: themeVersion(t),
     }));
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(JSON.stringify(listing));
@@ -207,7 +233,7 @@ async function handleStoreDownload(req: IncomingMessage, res: ServerResponse, id
   // Same shape as the client's own .webspeak3theme.json export/import, so the
   // browsed result feeds straight into the existing import validator.
   res.writeHead(200, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ name: theme.name, baseTheme: theme.baseTheme, css: theme.css }));
+  res.end(JSON.stringify({ name: theme.name, baseTheme: theme.baseTheme, css: theme.css, version: themeVersion(theme) }));
 }
 
 async function handleStoreScreenshot(req: IncomingMessage, res: ServerResponse, id: string) {
@@ -386,6 +412,9 @@ async function handleStoreSubmit(req: IncomingMessage, res: ServerResponse) {
     return;
   }
 
+  const original = themes.find(
+    (t) => t.status === "approved" && t.name.toLowerCase() === name.toLowerCase() && t.author.toLowerCase() === author.toLowerCase()
+  );
   const theme: StoreTheme = {
     id: randomUUID(),
     name,
@@ -399,8 +428,10 @@ async function handleStoreSubmit(req: IncomingMessage, res: ServerResponse) {
     createdAt: new Date().toISOString(),
     // The admin's own submissions skip the queue - they'd approve them anyway.
     status: isAdmin ? "approved" : "pending",
+    ...(original ? { replaces: original.id } : {}),
   };
   themes.push(theme);
+  const updated = isAdmin && original ? applyThemeUpdate(themes, theme) : false;
   try {
     await saveStoreThemes(themes);
   } catch (err) {
@@ -411,7 +442,7 @@ async function handleStoreSubmit(req: IncomingMessage, res: ServerResponse) {
   }
 
   res.writeHead(200, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ ok: true, id: theme.id, status: theme.status }));
+  res.end(JSON.stringify({ ok: true, id: updated ? original!.id : theme.id, status: theme.status }));
   if (theme.status === "pending") console.log(`[store] New theme awaiting review: "${theme.name}" (${theme.id})`);
 }
 
@@ -443,8 +474,10 @@ async function handleStoreModerate(req: IncomingMessage, res: ServerResponse, id
     return;
   }
   // Reject and delete are the same thing: drop it, freeing its slot.
-  if (action === "approve") themes[index].status = "approved";
-  else themes.splice(index, 1);
+  if (action === "approve") {
+    themes[index].status = "approved";
+    if (themes[index].replaces) applyThemeUpdate(themes, themes[index]);
+  } else themes.splice(index, 1);
   try {
     await saveStoreThemes(themes);
   } catch (err) {
@@ -483,7 +516,7 @@ async function load() {
   for (const t of [...themes, ...plugins.map((p) => ({ ...p, plugin: true }))]) {
     const el = document.createElement("article");
     const h = document.createElement("h2");
-    h.textContent = t.plugin ? "Plugin: " + t.name + " v" + t.version + " – " + t.author : t.name + " – " + t.author + " (" + t.baseTheme + ")";
+    h.textContent = t.plugin ? "Plugin: " + t.name + " v" + t.version + " – " + t.author : (t.replaces ? "Update: " : "") + t.name + " – " + t.author + " (" + t.baseTheme + ")";
     el.append(h);
     const d = document.createElement("p");
     d.textContent = (t.plugin ? "Permissions: " + (t.permissions.join(", ") || "none") + " · " : "") + t.description + " · " + t.createdAt;

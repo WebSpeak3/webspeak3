@@ -862,6 +862,8 @@
   "plugins.updateTo": "Aktualisieren auf v{version}",
   "plugins.updates.title": "Plugin-Updates:",
   "plugins.updates.show": "Ansehen",
+  "design.store.updates.title": "Theme-Updates:",
+  "design.store.updates.apply": "Aktualisieren",
   "plugins.store.publishTitle": "Ein Plugin einreichen",
   "plugins.store.publishHint": "Lade deine .js-Datei hoch. Name, Version, Beschreibung und Rechte stehen im Kopf der Datei. Jedes Plugin wird vor der Freigabe geprüft.",
   "plugins.store.publish.file": "Plugin-Datei (.js)",

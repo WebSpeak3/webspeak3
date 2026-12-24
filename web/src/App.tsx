@@ -614,6 +614,9 @@ type CustomTheme = {
   name: string;
   baseTheme: DesignTheme;
   css: string;
+  /** Set for store installs: which store entry and version it came from. */
+  storeId?: string;
+  storeVersion?: string;
 };
 
 /** Metadata for one theme listed by GET /api/store/themes - deliberately
@@ -629,6 +632,7 @@ type StoreThemeSummary = {
   hasScreenshot: boolean;
   rating: { average: number; count: number };
   createdAt: string;
+  version?: string;
 };
 
 // The operator's own admin token for publishing under a reserved author name
@@ -674,6 +678,89 @@ function designThemeLabel(theme: DesignTheme, t: (key: string) => string): strin
   if (theme === "pulse") return t("design.theme.pulse");
   if (theme === "ide") return t("design.theme.ide");
   return t("design.theme.standard");
+}
+
+const THEME_UPDATES_SEEN_KEY = "webspeak3:theme-updates-seen";
+
+/** Toast for store themes whose store entry got an approved update since they
+ *  were installed. "Update" swaps the CSS in place, so the id (and with it an
+ *  active selection) stays. Checked at start and every 6 h, like plugins. */
+function ThemeUpdateNotice({
+  customThemes,
+  onSave,
+}: {
+  customThemes: CustomTheme[];
+  onSave: (theme: CustomTheme) => void;
+}) {
+  const t = useT();
+  const [versions, setVersions] = useState<Record<string, string>>({});
+  const [seen, setSeen] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(THEME_UPDATES_SEEN_KEY) ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const res = await fetch(STORE_URL);
+        if (!res.ok) return;
+        const list = (await res.json()) as StoreThemeSummary[];
+        setVersions(Object.fromEntries(list.map((th) => [th.id, th.version ?? th.createdAt])));
+      } catch {
+        /* store unreachable - try again next round */
+      }
+    };
+    void check();
+    const timer = setInterval(() => void check(), 6 * 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const outdated = customThemes.filter((th) => {
+    const latest = th.storeId ? versions[th.storeId] : undefined;
+    // Installs from before this existed have no storeVersion: those can't be
+    // compared, so they stay quiet instead of all flagging at once.
+    return latest && th.storeVersion && latest > th.storeVersion && !seen.includes(`${th.storeId}:${latest}`);
+  });
+  if (!outdated.length) return null;
+  const dismiss = () => {
+    const next = [...seen, ...outdated.map((th) => `${th.storeId}:${versions[th.storeId!]}`)].slice(-50);
+    localStorage.setItem(THEME_UPDATES_SEEN_KEY, JSON.stringify(next));
+    setSeen(next);
+  };
+  const update = async () => {
+    for (const th of outdated) {
+      try {
+        const res = await fetch(`${STORE_URL}/${th.storeId}`);
+        if (!res.ok) continue;
+        const parsed = await res.json();
+        if (typeof parsed?.css !== "string" || !isDesignTheme(parsed.baseTheme)) continue;
+        onSave({
+          ...th,
+          name: typeof parsed.name === "string" ? parsed.name : th.name,
+          baseTheme: parsed.baseTheme,
+          css: parsed.css,
+          storeVersion: typeof parsed.version === "string" ? parsed.version : versions[th.storeId!],
+        });
+      } catch {
+        /* leave this one outdated */
+      }
+    }
+    dismiss();
+  };
+  return (
+    <div className="ts-update-toast ts-plugin-update-toast ts-theme-update-toast" role="status">
+      <span>
+        <strong>🎨 {t("design.store.updates.title")}</strong> {outdated.map((th) => th.name).join(", ")}
+      </span>
+      <button type="button" onClick={() => void update()}>
+        {t("design.store.updates.apply")}
+      </button>
+      <button type="button" className="ts-update-toast-dismiss" onClick={dismiss}>
+        ✕
+      </button>
+    </div>
+  );
 }
 
 function loadCustomThemes(): CustomTheme[] {
@@ -7846,7 +7933,7 @@ function DesignPanel({
         customThemes={customThemes}
         onInstall={(theme) => {
           const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-          onSaveCustomTheme({ id, name: theme.name, baseTheme: theme.baseTheme, css: theme.css });
+          onSaveCustomTheme({ id, ...theme });
           onSelectionChange(`custom:${id}`);
         }}
         onClose={() => setStoreOpen(false)}
@@ -8155,7 +8242,7 @@ function DesignStorePanel({
   onClose,
 }: {
   customThemes: CustomTheme[];
-  onInstall: (theme: { name: string; baseTheme: DesignTheme; css: string }) => void;
+  onInstall: (theme: Omit<CustomTheme, "id">) => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -8202,7 +8289,13 @@ function DesignStorePanel({
       ) {
         throw new Error("invalid");
       }
-      onInstall({ name: parsed.name, baseTheme: parsed.baseTheme, css: parsed.css });
+      onInstall({
+        name: parsed.name,
+        baseTheme: parsed.baseTheme,
+        css: parsed.css,
+        storeId: id,
+        storeVersion: typeof parsed.version === "string" ? parsed.version : undefined,
+      });
       setInstalledIds((prev) => new Set(prev).add(id));
     } catch {
       window.alert(t("design.custom.importError"));
@@ -14062,6 +14155,7 @@ function AppInner() {
       <UpdatePrompt />
       <WhatsNew />
       <PluginHost />
+      <ThemeUpdateNotice customThemes={customThemes} onSave={handleSaveCustomTheme} />
       <PluginUpdateNotice
         storeUrl={PLUGIN_STORE_URL}
         onOpen={() => {

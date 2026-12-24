@@ -854,6 +854,8 @@
   "plugins.updateTo": "به‌روزرسانی به v{version}",
   "plugins.updates.title": "به‌روزرسانی افزونه‌ها:",
   "plugins.updates.show": "نمایش",
+  "design.store.updates.title": "به‌روزرسانی پوسته‌ها:",
+  "design.store.updates.apply": "به‌روزرسانی",
   "plugins.store.publishTitle": "ارسال افزونه",
   "plugins.store.publishHint": "فایل .js خود را بارگذاری کنید. نام، نسخه، توضیحات و دسترسی‌ها در سرآیند فایل هستند. هر افزونه پیش از انتشار بررسی می‌شود.",
   "plugins.store.publish.file": "فایل افزونه (.js)",
