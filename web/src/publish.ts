@@ -288,7 +288,11 @@ export class StreamPublisher {
     const viewer: Viewer = { pc, pending: [], answered: false };
     this.viewers.set(clid, viewer);
 
-    for (const track of this.media.getTracks()) pc.addTrack(track, this.media);
+    // sendonly, not addTrack's sendrecv: TS6 (6.0.0-beta5) silently drops a
+    // sendrecv offer - it never answers and the viewer only sees the avatar.
+    for (const track of this.media.getTracks()) {
+      pc.addTransceiver(track, { direction: "sendonly", streams: [this.media] });
+    }
 
     pc.onicecandidate = (ev) => {
       if (!ev.candidate) return;
