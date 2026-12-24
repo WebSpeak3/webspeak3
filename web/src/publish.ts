@@ -293,6 +293,11 @@ export class StreamPublisher {
     for (const track of this.media.getTracks()) {
       pc.addTransceiver(track, { direction: "sendonly", streams: [this.media] });
     }
+    // Same hang without an audio m-line (screen shared without its sound):
+    // TS6 always offers video + audio itself, so give it an empty audio slot.
+    if (this.media.getAudioTracks().length === 0) {
+      pc.addTransceiver("audio", { direction: "sendonly", streams: [this.media] });
+    }
 
     pc.onicecandidate = (ev) => {
       if (!ev.candidate) return;
