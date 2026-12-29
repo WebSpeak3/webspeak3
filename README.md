@@ -91,13 +91,14 @@ not need to be installed on the same machine, modified, or operated by you.
 | 🖼️ **Avatars** | Shows the TeamSpeak avatars people have set, in the tree, the speaking bar, and the info panel |
 | 📜 **Server log** | Join/leave/switch, channel-group, and channel/server-change events shown inline, like the native client |
 | 🔔 **Custom sound notifications** | Per-event sounds (connect, poke, messages, ...) with volume control and `.ts3soundpack` import |
+| 📣 **Background notifications** | Optional browser notifications for pokes and messages while WebSpeak3 is in the background, plus an unread counter in the tab title |
 | 🪪 **Persistent identity** | Keeps the same client UID across sessions instead of generating a new one every connect |
 | 👉 **Poke & away status** | Poke clients with an optional message; set yourself away with presets or a custom status |
 | ⭐ **Favorites & reconnect** | Remembers your last server/nickname; switch servers without leaving your tab |
-| 📱 **Mobile-friendly layout** | Responsive single-column layout for narrow screens, not just a shrunk desktop UI |
+| 📱 **Mobile-friendly layout** | Responsive single-column layout for narrow screens, not just a shrunk desktop UI. Can be installed as an app |
 | 🌍 **Localized UI** | Interface available in German, English, Czech, Simplified Chinese, Persian (Beta), and Russian (Beta), detected automatically or switchable in Options |
-| 🌗 **Themes & Design Store** | Dark and light mode, plus community designs you can browse, install, or upload from the built-in Design Store |
-| 🧩 **Plugins** | Small add-ons like a dice roller or a notepad from the Plugin Store, running isolated without network access. See the [wiki](https://github.com/WebSpeak3/webspeak3/wiki/Plugins) |
+| 🌗 **Themes & Design Store** | Dark and light mode, plus community designs you can browse, install, or upload from the built-in Design Store. Installed designs tell you when their author publishes an update |
+| 🧩 **Plugins** | Small add-ons like a dice roller or a notepad from the Plugin Store, running isolated without network access, with a notice when an update is out. See the [wiki](https://github.com/WebSpeak3/webspeak3/wiki/Plugins) |
 | ☁️ **Account sync** | Carry identities, favorites, settings and designs to your other devices. No email, no name, end-to-end encrypted in the browser |
 | 💤 **"Are you still there?"** | Optional idle check: after a gateway-set time without input the client asks, and disconnects if nobody answers (`IDLE_TIMEOUT_MINUTES`) |
 | 🔁 **Multi-join (server tabs)** | Several connections in parallel — one tab per server, like VoySpeak. Audio stays on the active tab |
