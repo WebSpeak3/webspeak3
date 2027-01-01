@@ -496,6 +496,7 @@
   "publish.demoUnavailable": "Трансляция недоступна в демо - нужен настоящий сервер TeamSpeak 6.",
   "publish.start": "Показать экран или камеру",
   "publish.stop": "Остановить показ",
+  "publish.switchSource": "Показать другой экран или окно",
   "publish.title": "Ваша трансляция",
   "publish.screen": "Экран",
   "publish.camera": "Камера",

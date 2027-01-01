@@ -711,6 +711,7 @@
   "publish.demoUnavailable": "演示模式下无法使用直播功能 —— 需要真实的 TeamSpeak 6 服务器。",
   "publish.start": "共享屏幕或摄像头",
   "publish.stop": "停止共享",
+  "publish.switchSource": "共享其他屏幕或窗口",
   "publish.title": "你的直播",
   "publish.screen": "屏幕",
   "publish.camera": "摄像头",

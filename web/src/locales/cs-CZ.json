@@ -496,6 +496,7 @@
   "publish.demoUnavailable": "Streamování není v demu dostupné – vyžaduje skutečný server TeamSpeak 6.",
   "publish.start": "Sdílet obrazovku nebo kameru",
   "publish.stop": "Zastavit sdílení",
+  "publish.switchSource": "Sdílet jinou obrazovku nebo okno",
   "publish.title": "Vaše vysílání",
   "publish.screen": "Obrazovka",
   "publish.camera": "Kamera",

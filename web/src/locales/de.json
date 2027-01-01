@@ -496,6 +496,7 @@
   "publish.demoUnavailable": "Übertragen ist in der Demo nicht verfügbar – dafür braucht es einen echten TeamSpeak-6-Server.",
   "publish.start": "Bildschirm oder Kamera übertragen",
   "publish.stop": "Übertragung beenden",
+  "publish.switchSource": "Anderen Bildschirm oder anderes Fenster teilen",
   "publish.title": "Deine Übertragung",
   "publish.screen": "Bildschirm",
   "publish.camera": "Kamera",

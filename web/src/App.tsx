@@ -14758,6 +14758,15 @@ function AppInner() {
                 ? t("publish.viewers", { count: String(tile.viewers.length) })
                 : t("publish.starting")}
             </span>
+            {source === "display" && tile.state === "live" && (
+              <button
+                className="ts-stream-panel-close"
+                onClick={() => void publisher?.switchSource()}
+                title={t("publish.switchSource")}
+              >
+                ⇄
+              </button>
+            )}
             {streamToggle(focusId)}
             <button
               className="ts-stream-panel-close"

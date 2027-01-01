@@ -170,6 +170,62 @@ export class StreamPublisher {
     });
   }
 
+  /**
+   * Swaps the shared screen/window for a new pick without restarting the
+   * stream: viewers keep their connection, only the tracks are replaced.
+   * Cancelling the browser's picker keeps the current capture.
+   */
+  async switchSource(): Promise<void> {
+    const old = this.media;
+    const options = this.options;
+    if (this.state !== "live" || !old || !options || options.source === "camera") return;
+
+    const video: MediaTrackConstraints = {};
+    if (options.height > 0) video.height = { ideal: options.height };
+    if (options.fps > 0) video.frameRate = { ideal: options.fps };
+    let next: MediaStream;
+    try {
+      next = await navigator.mediaDevices.getDisplayMedia({
+        video: Object.keys(video).length > 0 ? video : true,
+        audio: options.audio,
+      });
+    } catch (err) {
+      if ((err as DOMException)?.name !== "NotAllowedError") this.fail(`Could not switch the source: ${describe(err)}`);
+      return;
+    }
+    // Stopped while the picker was open.
+    if (this.media !== old) {
+      for (const track of next.getTracks()) track.stop();
+      return;
+    }
+
+    for (const track of next.getVideoTracks()) track.contentHint = options.contentHint;
+    const newVideo = next.getVideoTracks()[0] ?? null;
+    const newAudio = next.getAudioTracks()[0] ?? null;
+    // Every viewer has one video and one audio transceiver (see openTo), so
+    // replaceTrack needs no renegotiation; a missing audio just goes silent.
+    const swaps: Promise<void>[] = [];
+    for (const [, viewer] of this.viewers) {
+      for (const tr of viewer.pc.getTransceivers()) {
+        const kind = tr.receiver.track.kind;
+        swaps.push(tr.sender.replaceTrack(kind === "video" ? newVideo : newAudio));
+      }
+    }
+    try {
+      await Promise.all(swaps);
+    } catch (err) {
+      this.fail(`Could not switch the source: ${describe(err)}`);
+    }
+
+    for (const track of old.getTracks()) {
+      track.onended = null;
+      track.stop();
+    }
+    for (const track of next.getTracks()) track.onended = () => this.stop();
+    this.media = next;
+    this.setState("live"); // re-render so the preview picks up the new capture
+  }
+
   /** Feeds one `streamEvent` in; events for other streams are ignored. */
   handleEvent(event: StreamEvent): void {
     switch (event.name) {

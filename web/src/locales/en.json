@@ -496,6 +496,7 @@
   "publish.demoUnavailable": "Streaming is not available in the demo - it needs a real TeamSpeak 6 server.",
   "publish.start": "Share your screen or camera",
   "publish.stop": "Stop sharing",
+  "publish.switchSource": "Share a different screen or window",
   "publish.title": "Your broadcast",
   "publish.screen": "Screen",
   "publish.camera": "Camera",

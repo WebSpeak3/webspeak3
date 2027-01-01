@@ -495,6 +495,7 @@
   "publish.demoUnavailable": "پخش زنده در حالت دمو در دسترس نیست - به یک سرور واقعی TeamSpeak 6 نیاز دارد.",
   "publish.start": "اشتراک‌گذاری صفحه یا دوربین",
   "publish.stop": "توقف اشتراک‌گذاری",
+  "publish.switchSource": "اشتراک‌گذاری صفحه یا پنجره‌ای دیگر",
   "publish.title": "پخش زنده تو",
   "publish.screen": "صفحه نمایش",
   "publish.camera": "دوربین",
