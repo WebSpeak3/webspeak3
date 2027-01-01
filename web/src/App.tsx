@@ -2917,28 +2917,41 @@ function SegmentedChoice<T extends string | number>({
 function StreamSettingsDialog({
   ownName,
   initialSource,
+  editing,
   onStart,
   onCancel,
 }: {
   ownName: string;
   initialSource: "display" | "camera";
-  onStart: (options: StreamPublishOptions) => void;
+  /** Set when changing a live stream instead of starting one. */
+  editing?: { options: StreamPublishOptions; hasAudio: boolean };
+  onStart: (options: StreamPublishOptions, pickNew: boolean) => void;
   onCancel: () => void;
 }) {
   const t = useT();
   const backdrop = useBackdropDismiss(onCancel);
-  const [preset, setPreset] = useState<string | null>("720");
-  const [source, setSource] = useState<"display" | "camera">(initialSource);
-  const [audio, setAudio] = useState(true);
-  const [accessibility, setAccessibility] = useState<number>(StreamAccess.PUBLIC);
+  const init = editing?.options;
+  const initPreset = init
+    ? (Object.keys(STREAM_PRESETS).find((k) => {
+        const p = STREAM_PRESETS[k]!;
+        return p.height === init.height && p.fps === init.fps && p.videoBitrateKbps === init.videoBitrateKbps && p.contentHint === init.contentHint;
+      }) ?? null)
+    : "720";
+  const [preset, setPreset] = useState<string | null>(initPreset);
+  const [source, setSource] = useState<"display" | "camera">(init?.source ?? initialSource);
+  const [audio, setAudio] = useState(editing ? editing.hasAudio : true);
+  const [pickNew, setPickNew] = useState(false);
+  const [accessibility, setAccessibility] = useState<number>(init?.accessibility ?? StreamAccess.PUBLIC);
   const [advanced, setAdvanced] = useState(false);
-  const [height, setHeight] = useState(STREAM_PRESETS["720"]!.height);
-  const [fps, setFps] = useState(STREAM_PRESETS["720"]!.fps);
-  const [videoBitrateKbps, setVideoBitrateKbps] = useState(STREAM_PRESETS["720"]!.videoBitrateKbps);
-  const [audioBitrateKbps, setAudioBitrateKbps] = useState(128);
-  const [viewerLimit, setViewerLimit] = useState(0);
-  const [mode, setMode] = useState<number>(StreamMode.P2P);
-  const [contentHint, setContentHint] = useState<"motion" | "detail">("motion");
+  const [height, setHeight] = useState(init?.height ?? STREAM_PRESETS["720"]!.height);
+  const [fps, setFps] = useState(init?.fps ?? STREAM_PRESETS["720"]!.fps);
+  const [videoBitrateKbps, setVideoBitrateKbps] = useState(init?.videoBitrateKbps ?? STREAM_PRESETS["720"]!.videoBitrateKbps);
+  const [audioBitrateKbps, setAudioBitrateKbps] = useState(init?.audioBitrateKbps ?? 128);
+  const [viewerLimit, setViewerLimit] = useState(init?.viewerLimit ?? 0);
+  const [mode, setMode] = useState<number>(init?.mode ?? StreamMode.P2P);
+  const [contentHint, setContentHint] = useState<"motion" | "detail">(init?.contentHint ?? "motion");
+  // Sound can't be added to a running capture, so turning it on needs a new pick.
+  const needsPick = !!editing && source === "display" && (pickNew || (audio && !editing.hasAudio));
 
   const applyPreset = (key: string) => {
     const p = STREAM_PRESETS[key];
@@ -2964,7 +2977,7 @@ function StreamSettingsDialog({
       <div className="ts-dialog ts-stream-settings" onClick={(e) => e.stopPropagation()}>
         <div className="ts-dialog-titlebar">
           <span>
-            {t("publish.dialog.title")}
+            {t(editing ? "publish.dialog.editTitle" : "publish.dialog.title")}
           </span>
           <button onClick={onCancel} title={t("dialog.close")} aria-label={t("dialog.close")}>
             ✕
@@ -2973,6 +2986,7 @@ function StreamSettingsDialog({
         <div className="ts-dialog-body">
           <h4 className="ts-stream-settings-section">{t("publish.dialog.basic")}</h4>
 
+          {!editing && (
           <div className="ts-stream-settings-row">
             <span>{t("publish.kind")}</span>
             <SegmentedChoice
@@ -2984,6 +2998,17 @@ function StreamSettingsDialog({
               ]}
             />
           </div>
+          )}
+
+          {editing && source === "display" && (
+            <div className="ts-stream-settings-row">
+              <span>{t("publish.switchSource")}</span>
+              <label className="ts-stream-settings-toggle">
+                <input type="checkbox" checked={pickNew} onChange={(e) => setPickNew(e.target.checked)} />
+                <span />
+              </label>
+            </div>
+          )}
 
           <div className="ts-stream-settings-row">
             <span>{t("publish.preset")}</span>
@@ -3014,6 +3039,7 @@ function StreamSettingsDialog({
             </label>
           </div>
 
+          {!editing && (
           <div className="ts-stream-settings-row">
             <span>{t("publish.privacy")}</span>
             <SegmentedChoice
@@ -3026,6 +3052,7 @@ function StreamSettingsDialog({
               ]}
             />
           </div>
+          )}
 
           <button
             type="button"
@@ -3085,6 +3112,7 @@ function StreamSettingsDialog({
                 />
               </div>
 
+              {!editing && (<>
               <div className="ts-stream-settings-row">
                 <span>{t("publish.viewerLimit")}</span>
                 <div className="ts-stream-settings-stepper">
@@ -3123,9 +3151,11 @@ function StreamSettingsDialog({
                   ]}
                 />
               </div>
+              </>)}
             </>
           )}
         </div>
+        {needsPick && <div className="ts-stream-settings-hint">{t("publish.dialog.pickHint")}</div>}
         <div className="ts-dialog-buttons">
           <div className="ts-dialog-buttons-right">
             <button type="button" onClick={onCancel}>
@@ -3147,10 +3177,10 @@ function StreamSettingsDialog({
                   videoBitrateKbps,
                   audioBitrateKbps,
                   contentHint,
-                })
+                }, pickNew)
               }
             >
-              {t("publish.dialog.golive")}
+              {t(editing ? "publish.dialog.apply" : "publish.dialog.golive")}
             </button>
           </div>
         </div>
@@ -9228,6 +9258,8 @@ function AppInner() {
   const [publishes, setPublishes] = useState<Partial<Record<PublishSource, PublishTile>>>({});
   const publishersRef = useRef<Map<PublishSource, StreamPublisher>>(new Map());
   const [streamSettingsOpen, setStreamSettingsOpen] = useState(false);
+  /** The live broadcast whose settings dialog is open, if any. */
+  const [streamEditSource, setStreamEditSource] = useState<PublishSource | null>(null);
   /** Clients we already pulled a `notifystreaminfo` for, so we ask only once. */
   const requestedStreamInfoRef = useRef<Set<number>>(new Set());
   /** Stable self id from the connector (`own_client_id`); nickname match is fallback only. */
@@ -14735,6 +14767,23 @@ function AppInner() {
           onCancel={() => setStreamSettingsOpen(false)}
         />
       )}
+      {streamEditSource && (() => {
+        const publisher = publishersRef.current.get(streamEditSource);
+        const options = publisher?.currentOptions;
+        if (!publisher || !options) return null;
+        return (
+          <StreamSettingsDialog
+            ownName={ownClient?.name ?? "WebSpeak3"}
+            initialSource={streamEditSource}
+            editing={{ options, hasAudio: publisher.hasAudio }}
+            onStart={(next, pickNew) => {
+              setStreamEditSource(null);
+              void publisher.update(next, pickNew);
+            }}
+            onCancel={() => setStreamEditSource(null)}
+          />
+        );
+      })()}
       {streamTileCount > 0 && (() => {
       const grid = (
       <div
@@ -14758,13 +14807,13 @@ function AppInner() {
                 ? t("publish.viewers", { count: String(tile.viewers.length) })
                 : t("publish.starting")}
             </span>
-            {source === "display" && tile.state === "live" && (
+            {tile.state === "live" && (
               <button
                 className="ts-stream-panel-close"
-                onClick={() => void publisher?.switchSource()}
-                title={t("publish.switchSource")}
+                onClick={() => setStreamEditSource(source)}
+                title={t("publish.dialog.editTitle")}
               >
-                ⇄
+                ⚙
               </button>
             )}
             {streamToggle(focusId)}

@@ -170,16 +170,70 @@ export class StreamPublisher {
     });
   }
 
-  /**
-   * Swaps the shared screen/window for a new pick without restarting the
-   * stream: viewers keep their connection, only the tracks are replaced.
-   * Cancelling the browser's picker keeps the current capture.
-   */
-  async switchSource(): Promise<void> {
-    const old = this.media;
-    const options = this.options;
-    if (this.state !== "live" || !old || !options || options.source === "camera") return;
+  /** The settings the running stream was started or last updated with. */
+  get currentOptions(): StreamPublishOptions | null {
+    return this.options;
+  }
 
+  get hasAudio(): boolean {
+    return (this.media?.getAudioTracks().length ?? 0) > 0;
+  }
+
+  /**
+   * Changes a live stream's quality and audio without restarting it, so
+   * viewers stay connected. Name, privacy, mode and viewer limit were
+   * announced to the server and are kept.
+   *
+   * A browser can't add sound to a running capture or pick another window on
+   * its own, so `pickNew` - or turning audio on - opens its picker again.
+   * Cancelling that picker keeps everything as it was.
+   */
+  async update(changes: StreamPublishOptions, pickNew: boolean): Promise<void> {
+    const current = this.options;
+    if (this.state !== "live" || !this.media || !current) return;
+    const options: StreamPublishOptions = {
+      ...changes,
+      name: current.name,
+      source: current.source,
+      accessibility: current.accessibility,
+      mode: current.mode,
+      viewerLimit: current.viewerLimit,
+      audio: current.source === "display" && changes.audio,
+    };
+
+    if (options.source === "display" && (pickNew || (options.audio && !this.hasAudio))) {
+      await this.switchSource(options);
+      return;
+    }
+
+    const video = this.media.getVideoTracks()[0];
+    if (video) {
+      video.contentHint = options.contentHint;
+      const constraints: MediaTrackConstraints = {};
+      if (options.height > 0) constraints.height = { ideal: options.height };
+      if (options.fps > 0) constraints.frameRate = { ideal: options.fps };
+      try {
+        await video.applyConstraints(constraints);
+      } catch (err) {
+        this.fail(`Could not change the quality: ${describe(err)}`);
+      }
+    }
+    if (!options.audio) {
+      for (const track of this.media.getAudioTracks()) {
+        track.onended = null;
+        track.stop();
+        this.media.removeTrack(track);
+      }
+      await this.replaceTracks(video ?? null, null);
+    }
+    this.options = options;
+    await this.applyAllSendParameters();
+  }
+
+  /** Swaps the capture for a new pick from the browser's picker. */
+  private async switchSource(options: StreamPublishOptions): Promise<void> {
+    const old = this.media;
+    if (!old) return;
     const video: MediaTrackConstraints = {};
     if (options.height > 0) video.height = { ideal: options.height };
     if (options.fps > 0) video.frameRate = { ideal: options.fps };
@@ -200,15 +254,27 @@ export class StreamPublisher {
     }
 
     for (const track of next.getVideoTracks()) track.contentHint = options.contentHint;
-    const newVideo = next.getVideoTracks()[0] ?? null;
-    const newAudio = next.getAudioTracks()[0] ?? null;
-    // Every viewer has one video and one audio transceiver (see openTo), so
-    // replaceTrack needs no renegotiation; a missing audio just goes silent.
+    await this.replaceTracks(next.getVideoTracks()[0] ?? null, next.getAudioTracks()[0] ?? null);
+    for (const track of old.getTracks()) {
+      track.onended = null;
+      track.stop();
+    }
+    for (const track of next.getTracks()) track.onended = () => this.stop();
+    this.media = next;
+    this.options = options;
+    await this.applyAllSendParameters();
+    this.setState("live"); // re-render so the preview picks up the new capture
+  }
+
+  /**
+   * Every viewer has one video and one audio transceiver (see openTo), so
+   * replaceTrack needs no renegotiation; a null audio just goes silent.
+   */
+  private async replaceTracks(video: MediaStreamTrack | null, audio: MediaStreamTrack | null): Promise<void> {
     const swaps: Promise<void>[] = [];
     for (const [, viewer] of this.viewers) {
       for (const tr of viewer.pc.getTransceivers()) {
-        const kind = tr.receiver.track.kind;
-        swaps.push(tr.sender.replaceTrack(kind === "video" ? newVideo : newAudio));
+        swaps.push(tr.sender.replaceTrack(tr.receiver.track.kind === "video" ? video : audio));
       }
     }
     try {
@@ -216,14 +282,10 @@ export class StreamPublisher {
     } catch (err) {
       this.fail(`Could not switch the source: ${describe(err)}`);
     }
+  }
 
-    for (const track of old.getTracks()) {
-      track.onended = null;
-      track.stop();
-    }
-    for (const track of next.getTracks()) track.onended = () => this.stop();
-    this.media = next;
-    this.setState("live"); // re-render so the preview picks up the new capture
+  private async applyAllSendParameters(): Promise<void> {
+    await Promise.all([...this.viewers.values()].map((viewer) => this.applySendParameters(viewer.pc)));
   }
 
   /** Feeds one `streamEvent` in; events for other streams are ignored. */

@@ -1657,6 +1657,12 @@ span.ts-stream-icon {
   padding-inline: 1.2rem;
 }
 
+.ts-stream-settings-hint {
+  padding: 0 1rem 0.5rem;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
 .ts-stream-panel-publish {
   border-color: var(--accent);
 }
